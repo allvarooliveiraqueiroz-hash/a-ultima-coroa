@@ -15,6 +15,8 @@ function drawEnt(e, cx, cy, list) {
   const beast = e.look.sp && e.look.sp !== 'h', dir = beast ? 2 : entDir(e), flip = Math.cos(e.face) < -0.05 && (dir === 2);
   const pose = e.downT ? 'i' : (e.pose === 'h' ? 'i' : e.pose), fr = e.downT ? 0 : entFrame(e);
   const spr = sprite(e.look, dir, pose, fr, e.flash > 0);
+  if (e === P && !G.paused) { P.trail = P.trail || []; const fast = P.roll > 0 || P.atkT > 0.05 || Math.hypot(P.vx || 0, P.vy || 0) > 75; if (fast && animT - (P.trailT || 0) > 0.04) { P.trailT = animT; P.trail.push({ x: e.x, y: e.y - (e.z || 0), spr, flip, t: animT }); if (P.trail.length > 6) P.trail.shift(); }
+    if (S.ninja && Math.hypot(P.vx || 0, P.vy || 0) > 30 && rng() < 0.08) part(e.x + rand(-6, 6), e.y - rand(6, 16), rand(-20, -5) * Math.sign(Math.cos(e.face) || 1), rand(-8, 4), rng() < 0.5 ? '#ff5a6a' : '#d0202c', 0.7, 1); }
   const z = Math.round(e.z || 0);
   list.push({ y: e.y, draw: () => {
     // sombra
@@ -24,6 +26,7 @@ function drawEnt(e, cx, cy, list) {
     let alpha = 1; if (e.invis > 0) alpha = e === P ? 0.4 : 0.12; if (e.downT) alpha = 0.5;
     lc.globalAlpha = alpha;
     const dx = ex - Math.floor(spr.width / 2), dy = ey - spr.height + 2 - z;
+    if (e === P && P.trail) { const ac = heroAccent(); for (const t of P.trail) { const age = animT - t.t; if (age > 0.22) continue; lc.globalAlpha = 0.38 * (1 - age / 0.22) * alpha; const tx2 = Math.round(t.x - cx), ty2 = Math.round(t.y - cy), ddx = tx2 - Math.floor(t.spr.width / 2), ddy = ty2 - t.spr.height + 2; const ti = tintCache(t.spr, ac); if (t.flip) { lc.save(); lc.translate(tx2 * 2, 0); lc.scale(-1, 1); lc.drawImage(ti, ddx, ddy); lc.restore(); } else lc.drawImage(ti, ddx, ddy); } lc.globalAlpha = alpha; }
     if (flip) { lc.save(); lc.translate(ex * 2, 0); lc.scale(-1, 1); lc.drawImage(spr, dx, dy); lc.restore(); } else lc.drawImage(spr, dx, dy);
     if (e.freeze > 0) { lc.globalAlpha = 0.45; lc.drawImage(tintCache(spr, '#a8eaff'), flip ? ex * 2 - dx - spr.width : dx, dy); }
     else if (e.burn > 0 && Math.floor(animT * 8) % 2) { lc.globalAlpha = 0.3; lc.drawImage(tintCache(spr, '#ff7030'), flip ? ex * 2 - dx - spr.width : dx, dy); }
@@ -64,7 +67,20 @@ function drawFx(cx, cy, list) {
   for (const f of G.fx) {
     const x = Math.round(f.x - cx), y = Math.round(f.y - cy), k = clamp(f.t / f.life, 0, 1);
     switch (f.k) {
-      case 'slash': list.push({ y: f.y + 6, draw: () => { lc.strokeStyle = f.c; lc.lineWidth = 2; lc.globalAlpha = 1 - k; lc.beginPath(); const a0 = f.ang - f.arc / 2, a1 = f.ang + f.arc / 2, s = f.flip ? -1 : 1; const st = s > 0 ? a0 + (a1 - a0) * k * 0.5 : a1 - (a1 - a0) * k * 0.5; lc.arc(x, y, f.R, Math.min(st, s > 0 ? a1 : a0), Math.max(st, s > 0 ? a1 : a0)); lc.stroke(); lc.lineWidth = 1; lc.globalAlpha = (1 - k) * 0.5; lc.beginPath(); lc.arc(x, y, f.R - 3, a0, a1); lc.stroke(); lc.globalAlpha = 1; } }); break;
+      case 'slash': if (f.big !== undefined || f.c === '#ff3a4a' || (S && f.c === heroAccent())) { list.push({ y: f.y + 6, draw: () => { // meia-lua cheia com núcleo branco
+        const a0 = f.ang - f.arc / 2, a1 = f.ang + f.arc / 2, s = f.flip ? -1 : 1, e = Math.min(1, k * 2.4), st = s > 0 ? a0 : a1, en = st + (a1 - a0) * s * e, lo = Math.min(st, en), hi = Math.max(st, en), fade = 1 - Math.max(0, (k - 0.4) / 0.6);
+        const cres = (R1, R2, A, B) => { lc.beginPath(); lc.arc(x, y, R1, A, B); lc.arc(x, y, Math.max(1, R2), B, A, true); lc.closePath(); lc.fill(); };
+        const tail = Math.max(lo, hi - (hi - lo) * 0.55), R = f.R + (f.big ? 3 : 0);
+        const hA = s > 0 ? tail : lo, hB = s > 0 ? hi : lo + (hi - lo) * 0.55;
+        lc.fillStyle = f.c; lc.globalAlpha = 0.4 * fade; cres(R + 4, R - 9, lo, hi);
+        lc.fillStyle = shade(f.c, -40); lc.globalAlpha = 0.9 * fade; cres(R + 3, R - 6, hA, hB);
+        lc.fillStyle = f.c; lc.globalAlpha = fade; cres(R + 2, R - 4, hA, hB);
+        lc.fillStyle = '#ffffff'; lc.globalAlpha = fade; cres(R + 1, R - 1.5, hA, hB);
+        lc.fillStyle = '#ffffff'; lc.globalAlpha = 0.5 * fade; cres(R + 4, R + 2, hB - (hB - hA) * 0.3, hB);
+        if (f.big) { lc.strokeStyle = f.c; lc.globalAlpha = 0.6 * fade; lc.lineWidth = 1; for (let i = 0; i < 4; i++) { const a = lo + (hi - lo) * (i + 0.5) / 4; lc.beginPath(); lc.moveTo(x + Math.cos(a) * (R + 4), y + Math.sin(a) * (R + 4)); lc.lineTo(x + Math.cos(a) * (R + 10 + k * 8), y + Math.sin(a) * (R + 10 + k * 8)); lc.stroke(); } }
+        lc.globalAlpha = 1; } }); break; }
+        list.push({ y: f.y + 6, draw: () => { lc.strokeStyle = f.c; lc.lineWidth = 2; lc.globalAlpha = 1 - k; lc.beginPath(); const a0 = f.ang - f.arc / 2, a1 = f.ang + f.arc / 2, s = f.flip ? -1 : 1; const st = s > 0 ? a0 + (a1 - a0) * k * 0.5 : a1 - (a1 - a0) * k * 0.5; lc.arc(x, y, f.R, Math.min(st, s > 0 ? a1 : a0), Math.max(st, s > 0 ? a1 : a0)); lc.stroke(); lc.lineWidth = 1; lc.globalAlpha = (1 - k) * 0.5; lc.beginPath(); lc.arc(x, y, f.R - 3, a0, a1); lc.stroke(); lc.globalAlpha = 1; } }); break;
+      case 'hit': list.push({ y: f.y + 20, draw: () => { const r = 2 + k * 7, fade = 1 - k; lc.globalAlpha = fade; lc.strokeStyle = '#ffffff'; lc.lineWidth = 1; lc.beginPath(); for (let i = 0; i < 4; i++) { const a = f.a + i * Math.PI / 2; lc.moveTo(x + Math.cos(a) * 1, y + Math.sin(a) * 1); lc.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } lc.stroke(); lc.strokeStyle = f.c; lc.beginPath(); for (let i = 0; i < 4; i++) { const a = f.a + Math.PI / 4 + i * Math.PI / 2; lc.moveTo(x + Math.cos(a) * r * 0.3, y + Math.sin(a) * r * 0.3); lc.lineTo(x + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8); } lc.stroke(); if (k < 0.35) { lc.fillStyle = '#ffffff'; lc.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3); } lc.globalAlpha = 1; } }); break;
       case 'spin': list.push({ y: f.y + 8, draw: () => { lc.strokeStyle = '#ffffff'; lc.lineWidth = 2; lc.globalAlpha = 1 - k; lc.beginPath(); lc.arc(x, y, f.R * (0.5 + k * 0.5), k * 10, k * 10 + 4.5); lc.stroke(); lc.lineWidth = 1; lc.globalAlpha = 1; } }); break;
       case 'ring': lc.strokeStyle = f.c; lc.globalAlpha = 1 - k; lc.beginPath(); lc.ellipse(x, y, f.R * (0.3 + k * 0.7), f.R * (0.3 + k * 0.7) * 0.7, 0, 0, TAU); lc.stroke(); lc.globalAlpha = 1; break;
       case 'nova': lc.fillStyle = f.c || '#a8eaff'; lc.globalAlpha = 0.4 * (1 - k); lc.beginPath(); lc.arc(x, y, f.R * (0.2 + k * 0.8), 0, TAU); lc.fill(); lc.strokeStyle = '#ffffff'; lc.globalAlpha = 1 - k; lc.stroke(); lc.globalAlpha = 1; if (!f.c) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + k; lc.fillStyle = '#e0faff'; lc.fillRect(x + Math.round(Math.cos(a) * f.R * k) - 1, y + Math.round(Math.sin(a) * f.R * k) - 2, 2, 4); } break;
@@ -159,6 +175,11 @@ function renderScene(dt) {
   drawTelegraphs(cx, cy);
   for (const e of G.ents) { if (e.x < cx - 40 || e.x > cx + LW + 40 || e.y < cy - 20 || e.y > cy + LH + 50) continue; drawEnt(e, cx, cy, list); }
   drawFx(cx, cy, list);
+  if (G.mode === 'mission' && G.mission.exit) { const E = G.mission.exit, ex = Math.round(E.x - cx), ey = Math.round(E.y - cy); list.push({ y: E.y, draw: () => { // portal torii rubro com brilho
+    const gl = 0.5 + Math.sin(animT * 4) * 0.25; lc.globalAlpha = gl * 0.5; lc.fillStyle = '#ffd040'; lc.beginPath(); lc.ellipse(ex, ey - 12, 12, 16, 0, 0, TAU); lc.fill(); lc.globalAlpha = 1;
+    lc.fillStyle = '#5a0c12'; lc.fillRect(ex - 12, ey - 28, 3, 28); lc.fillRect(ex + 9, ey - 28, 3, 28); lc.fillStyle = '#c81e2a'; lc.fillRect(ex - 12, ey - 28, 2, 28); lc.fillRect(ex + 9, ey - 28, 2, 28);
+    lc.fillStyle = '#1a1420'; lc.fillRect(ex - 16, ey - 32, 32, 3); lc.fillStyle = '#d0202c'; lc.fillRect(ex - 15, ey - 31, 30, 1); lc.fillStyle = '#a01820'; lc.fillRect(ex - 13, ey - 25, 26, 2);
+    if (rng() < 0.3) part(E.x + rand(-9, 9), E.y - rand(0, 24), 0, -20, '#ffe080', 0.6, 1); } }); }
   list.sort((a, b) => a.y - b.y); for (const d of list) d.draw();
   // árvores na frente do herói ficam transparentes (já tratado)
   drawProj(cx, cy);
@@ -191,8 +212,10 @@ function drawOverlay(cx, cy) {
   // joystick
   if (touch.on) { ctx.globalAlpha = 0.35; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(touch.ox * DPR, touch.oy * DPR, 46 * DPR, 0, TAU); ctx.fill(); ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.arc((touch.ox + touch.dx * 46) * DPR, (touch.oy + touch.dy * 46) * DPR, 20 * DPR, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
   // seta guia: ameaça às suas vilas (vermelha) ou objetivo da história (dourada)
-  if (G.map.kind === 'world' && P && !G.title) {
-    let tg = null, red = false; const th = S.threats.find(t => S.owners[t.city] === S.kingdom);
+  const MM = G.mode === 'mission' ? G.mission : null, mTg = MM && !G.ended ? (MM.chase && MM.fug && !MM.fug.dead && !MM.caught ? { x: MM.fug.x, y: MM.fug.y, n: 'Espião' } : MM.flee ? { x: MM.exit.x, y: MM.exit.y, n: 'Portal' } : null) : null;
+  if ((G.map.kind === 'world' || mTg) && P && !G.title) {
+    let tg = null, red = false; const th = mTg ? null : S.threats.find(t => S.owners[t.city] === S.kingdom);
+    if (mTg) { tg = mTg; red = !!MM.chase; }
     if (th) { const c = G.map.cities.find(q => q.i === th.city); if (c) { tg = { x: c.gx, y: c.gy, n: CITIES[c.i].n }; red = true; } }
     if (!tg) tg = storyTarget();
     if (tg) { const dx = tg.x - P.x, dy = tg.y - P.y, d = Math.hypot(dx, dy); if (d > 120) { const a = Math.atan2(dy, dx), R = Math.min(cv.width, cv.height) * 0.36, x = cv.width / 2 + Math.cos(a) * R, y = cv.height / 2 + Math.sin(a) * R, bl = Math.floor(animT * 3) % 2;

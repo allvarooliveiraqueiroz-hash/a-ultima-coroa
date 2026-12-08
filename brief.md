@@ -29,3 +29,12 @@
 - Peça por peça: cabeça (faixa, capuz, elmo, chapéu, coroa, nada), máscara, capa, cachecol, arma (classes corpo a corpo), escudo, e cores de roupa, calça, botas, detalhes, cachecol, capa, faixa, capuz, máscara e olhos.
 - Corpo e cabelo podem ser trocados a qualquer momento; até 6 figurinos próprios guardados no aparelho.
 - O figurino fica no save (S.outfit) e a cor dos detalhes muda a cor do golpe.
+
+## v7 — Visual 16-bit, heróis caprichados, Perseguição e Fuga
+- Heróis no estilo Assino Guerreiro com armadura própria por classe: guerreiro e paladino com ombreiras grandes (dourado no paladino), arqueiro em verde com aljava, mago com manto e runa que brilha, assassino em preto.
+- Rosto à mostra: olhos vermelhos de anime com brilho e sobrancelhas decididas; cachecol cobre só a boca; joelheiras, faixas nas botas e luvas.
+- Contorno seletivo 16-bit (cada borda num tom escuro da cor vizinha).
+- Ataques: corte em meia-lua grossa com núcleo branco, raios no golpe final, faíscas no impacto, rastro de sombras do herói ao correr, rolar e atacar, pétalas rubras.
+- HUD com retrato do herói em moldura dourada e nível.
+- Perseguição (cidade sua): alcance o espião antes que ele fuja pela estrada e derrote-o. Capangas tentam segurar você.
+- Fuga (cidade inimiga): roube os segredos e corra até o portal rubro antes que a horda te cerque. Barra de tempo e seta guia.

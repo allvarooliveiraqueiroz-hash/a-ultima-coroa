@@ -100,10 +100,17 @@ function buildSkillHud() {
   const bp = e => { e.preventDefault(); if (G && P && !blocking()) kingPower(); }; $('skP').addEventListener('touchstart', bp, { passive: false }); $('skP').addEventListener('mousedown', bp);
   const bf = e => { e.preventDefault(); if (G && P && !blocking()) usePotion(); }; $('skF').addEventListener('touchstart', bf, { passive: false }); $('skF').addEventListener('mousedown', bf);
 }
+let hudPortKey = '';
+/** Retrato do herói no HUD (rosto recortado do sprite 16-bit, moldura dourada). */
+function drawHudPortrait() { const L = P.look, key = JSON.stringify(L); if (key === hudPortKey) return; hudPortKey = key; const c = $('hPort'), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height); const s = rimShade(genHero16(L, 0, 'i', 0)); g.drawImage(s, 3, 0, 22, 22, 0, 0, 44, 44); }
 function updHud(dt) {
   if (!S || !G || !P) return; buildSkillHud();
   const r = S.rank;
-  setTx('hName', `${S.name} • ${RANKS[r].n}`); setTx('hLvl', 'Nv ' + S.lvl);
+  setTx('hName', `${S.name} • ${RANKS[r].n}`); setTx('hLvl', 'Nv ' + S.lvl); setTx('hPLv', 'Nv ' + S.lvl); drawHudPortrait();
+  const M = G.mode === 'mission' ? G.mission : null, ch = M && M.tmax && !G.ended && !(M.chase && M.caught);
+  $('chaseH').classList.toggle('hidden', !ch);
+  if (ch) { const t = Math.max(0, M.timer); setTx('chaseN', M.chase ? 'Perseguição!' : 'Fuga!'); setTx('chaseT', '0' + Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'));
+    const fr = M.chase && M.fug ? clamp(M.fug.x / ((G.map.w - 3) * TS), 0, 1) : clamp(t / M.tmax, 0, 1); setS('chaseF', 'width', fr * 100 + '%'); }
   setS('hpF', 'width', clamp(P.hp / P.mhp, 0, 1) * 100 + '%'); setTx('hpT', `${Math.max(0, Math.ceil(P.hp))} / ${P.mhp}`);
   setS('stF', 'width', clamp(P.sta / P.msta, 0, 1) * 100 + '%');
   setS('xpF', 'width', (S.lvl >= MAXLVL ? 100 : clamp(S.xp / XPN(S.lvl), 0, 1) * 100) + '%');
@@ -217,6 +224,7 @@ function openCity(i) {
     acts.push({ t: 'Descansar na estalagem', d: 'Recupera toda a vida e o companheiro. Passa algumas horas.', b: 'Descansar', fn: () => { P.hp = P.mhp; S.hp = P.hp; if (G.wolfE) { G.wolfE.downT = 0; G.wolfE.hp = G.wolfE.mhp; } S.dayT += 0.15; sfx('heal'); toast('Você descansou.'); closeModal(); } });
     acts.push({ t: 'Ferreiro e mercado', d: 'Compre armas, armaduras, amuletos e poções.', b: 'Loja', fn: () => openModal('Ferreiro de ' + c.n, smithModal) });
     acts.push({ t: 'Quartel', d: 'Recrute tropas para suas batalhas.', b: 'Recrutar', fn: () => openModal('Quartel de ' + c.n, bb => armyModal(bb, i)) });
+    acts.push({ t: 'Perseguição: caçar o espião', d: 'Um espião roubou planos de guerra e foge pela estrada. Alcance-o antes que escape!', b: 'Perseguir', c: 'red', fn: () => startMission('chase', i) });
     acts.push({ t: 'Patrulhar estradas', d: 'Bandidos e feras atacam viajantes por perto.', b: 'Patrulhar', fn: () => startMission('patrol', i) });
     if (c.cap && c.k === S.kingdom) { acts.push({ t: 'Conselho do reino', d: 'Melhorias permanentes do seu reino.', b: 'Conselho', fn: () => openModal('Conselho de ' + K.name, bb => kingdomModal(bb, i)) }); acts.push({ t: 'Arena das Eras', d: 'Ondas infinitas de inimigos de todas as eras. Ouro, XP e itens. Recorde: ' + (S.arenaBest || 0), b: 'Arena', c: 'blue', fn: () => startArena() }); }
   } else if (o === OC) {
@@ -225,6 +233,7 @@ function openCity(i) {
     const adj = isAdjOwn(i), onlyCap = c.cap && cityCount(o) === 1;
     if (c.cap) acts.push({ t: 'Invadir o castelo do rei', d: `Derrote ${esc(S.kings[o])} na sala do trono e a casa ${K.name} cai. ${onlyCap ? 'Esta é a última cidade deles!' : 'O rei ainda tem outras cidades (precisa ser Rei para invadir já).'}`, b: 'Invadir', c: 'red', lock: r < 5 ? lockR(5) : !adj ? '<span class="lock">Conquiste uma cidade vizinha antes</span>' : (!onlyCap && r < 6) ? lockR(6) : '', fn: () => startMission('throne', i) });
     else acts.push({ t: 'Atacar a cidade', d: 'Leve seu exército, derrote o comandante e tome a cidade.', b: 'Atacar', c: 'red', lock: r < 3 ? lockR(3) : !adj ? '<span class="lock">Precisa ser vizinha de uma cidade sua</span>' : '', fn: () => startMission('attack', i) });
+    acts.push({ t: 'Fuga: roubar os segredos', d: 'Pegue os segredos de guerra e corra até o portal antes que a horda te cerque.', b: 'Fugir', c: 'red', lock: r < 1 ? lockR(1) : '', fn: () => startMission('flee', i) });
     acts.push({ t: 'Infiltrar: roubar o tesouro', d: 'Entre escondido à noite, pegue o tesouro e fuja pelo portão.', b: 'Infiltrar', lock: r < 1 ? lockR(1) : '', fn: () => startMission('infil', i, 'treasure') });
     if (!c.cap) acts.push({ t: 'Infiltrar: assassinar o lorde', d: S.lordDead[i] ? 'O lorde já foi eliminado.' : 'Elimine o lorde em silêncio. A cidade fica fraca para um ataque.', b: 'Assassinar', lock: r < 1 ? lockR(1) : S.lordDead[i] ? '<span class="lock">Feito</span>' : '', fn: () => startMission('infil', i, 'lord') });
   }

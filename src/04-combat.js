@@ -136,7 +136,10 @@ function houseHit(e, crit) {
   }
 }
 function critRoll() { return rng() < pCrit(); }
+/** Cor de destaque do herói: detalhe do figurino, rubro ninja ou cor da casa. */
+function heroAccent() { return S.outfit && S.outfit.accent ? S.outfit.accent : S.ninja ? '#ff3a4a' : KING[S.kingdom].color; }
 function pDamage(e, mult, o) {
+  fx({ k: 'hit', x: e.x + rand(-2, 2), y: e.y - 8 + rand(-2, 2), life: 0.16, c: heroAccent(), a: rng() * TAU });
   o = o || {}; let d = pAtk() * (mult || 1) * (1 + (P.buffT > 0 ? P.buffDmg : 0)); let crit = critRoll() || (S.cls === 'assassino' && e.ai && !e.alert);
   if (S.cls === 'assassino' && e.face !== undefined) { const ang = Math.atan2(P.y - e.y, P.x - e.x); if (Math.abs(angDiff(ang, e.face)) > 2.0) { d *= 2; crit = true; } }
   if (P.triple) { d *= 3; P.triple = false; P.invis = 0; crit = true; }
@@ -199,10 +202,10 @@ function playerAttack() {
     P.combo = P.comboT > 0 ? (P.combo + 1) % 3 : 0; P.comboT = 0.7;
     const fin = P.combo === 2, mult = fin ? 1.5 : 1;
     P.cd = C.cd * (fin ? 1.5 : 1); sfx('swing');
-    fx({ k: 'slash', x: P.x, y: P.y - 6, ang, R: C.reach + (fin ? 4 : 0), arc: C.arc, life: 0.16, c: S.outfit && S.outfit.accent ? S.outfit.accent : S.ninja ? '#ff3a4a' : S.cls === 'paladino' ? '#ffe8a0' : '#ffffff', flip: P.combo % 2 });
+    fx({ k: 'slash', big: fin, x: P.x, y: P.y - 6, ang, R: C.reach + (fin ? 4 : 0), arc: C.arc, life: fin ? 0.24 : 0.18, c: S.outfit && S.outfit.accent ? S.outfit.accent : S.ninja ? '#ff3a4a' : S.cls === 'paladino' ? '#ffe8a0' : '#ffffff', flip: P.combo % 2 });
     const reach = C.reach + 6 + (fin ? 4 : 0); let any = false;
     for (const e of ents('e')) { const d = Math.hypot(e.x - P.x, e.y - P.y), a = Math.atan2(e.y - P.y, e.x - P.x); if (d < reach + e.r && Math.abs(angDiff(a, ang)) < C.arc / 2 + 0.25) { pDamage(e, mult, { kb: fin ? 120 : 50, basic: !any }); any = true; } }
-    if (any) { G.hitstop = fin ? 0.06 : 0.03; if (fin) shake(2); }
+    if (any) { G.hitstop = fin ? 0.07 : 0.035; if (fin) { shake(3); for (let i = 0; i < 6; i++) part(P.x + Math.cos(ang) * reach * 0.7, P.y - 6 + Math.sin(ang) * reach * 0.7, Math.cos(ang + rand(-0.8, 0.8)) * rand(60, 140), Math.sin(ang + rand(-0.8, 0.8)) * rand(60, 140), heroAccent(), 0.35, 1); } }
     P.vx += Math.cos(ang) * 40; P.vy += Math.sin(ang) * 40;
   }
 }

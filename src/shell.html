@@ -61,7 +61,9 @@ canvas#c{position:fixed;inset:0;display:block}
 /* HUD */
 #hud{position:fixed;inset:0;z-index:5;pointer-events:none}
 #hud .p{pointer-events:auto}
-.htop{position:absolute;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:4px;width:min(300px,52vw)}
+.hport{position:absolute;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));width:56px;height:56px;background:linear-gradient(#2a1e3a,#140e1c);border:3px solid #c8961e;box-shadow:0 0 0 2px var(--o),inset 0 0 0 2px #5a3a10;border-radius:4px}.hport canvas{width:50px;height:50px;image-rendering:pixelated}.hport b{position:absolute;right:-6px;bottom:-8px;background:#c8961e;color:#140e1c;font-size:10px;padding:1px 4px;border:2px solid var(--o)}
+#chaseH{position:absolute;left:50%;transform:translateX(-50%);top:max(44px,calc(env(safe-area-inset-top) + 44px));width:min(320px,70vw);background:rgba(20,14,28,.82);border:3px solid #c8961e;padding:4px 8px 6px;box-shadow:0 0 0 2px var(--o)}#chaseH .ct{display:flex;justify-content:space-between;font-weight:700;text-shadow:2px 2px 0 var(--o);margin-bottom:3px}#chaseH .ct b{color:#ffd040}#chaseH .ct span{color:#ff6a5a}#chaseH .bar i{background:linear-gradient(90deg,#ff3a4a,#ff9a3a)}
+.htop{position:absolute;left:calc(max(8px,env(safe-area-inset-left)) + 70px);top:max(8px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:4px;width:min(300px,52vw)}
 .hrow{display:flex;justify-content:space-between;font-size:14px;font-weight:700;text-shadow:2px 2px 0 var(--o);gap:6px}
 .bar{position:relative;height:14px;background:#140e1c;border:3px solid var(--o);box-shadow:inset 0 0 0 1px #4a3d66}
 .bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:#e84a4a;box-shadow:inset 0 3px 0 rgba(255,255,255,.3)}
@@ -95,7 +97,7 @@ canvas#c{position:fixed;inset:0;display:block}
 #tRoll{right:92px;bottom:4px;width:58px;height:58px;background:#6cc85a;font-size:12px}
 #tUse{right:16px;bottom:94px;width:58px;height:58px;background:var(--gold);font-size:12px}
 #tWolf{right:94px;bottom:74px;width:50px;height:50px;background:#a8c8ff;font-size:11px}
-@media (max-width:700px){.sk{width:46px;height:46px}.sk .nm2{top:16px;font-size:8px}#sbar{left:max(8px,env(safe-area-inset-left));transform:none;gap:4px}.htop{width:min(240px,50vw)}#obj{top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 56px);max-width:90vw;font-size:12px}}
+@media (max-width:700px){.sk{width:46px;height:46px}.sk .nm2{top:16px;font-size:8px}#sbar{left:max(8px,env(safe-area-inset-left));transform:none;gap:4px}.htop{width:min(220px,46vw)}#obj{top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 56px);max-width:90vw;font-size:12px}}
 @media (pointer:coarse){#sbar{left:max(8px,env(safe-area-inset-left));transform:none}}
 /* diálogo e modal */
 #dlg,#md{z-index:40;background:rgba(14,10,22,.72)}
@@ -133,6 +135,8 @@ canvas#c{position:fixed;inset:0;display:block}
 </div>
 <div id="newg" class="scr"><div class="ngh pxf" id="ngT">Escolha sua casa</div><div class="ngs ts" id="ngS"></div><div class="grid" id="ngG"></div><div class="ngnav" id="ngN"></div></div>
 <div id="hud" class="hidden">
+  <div class="hport"><canvas id="hPort" width="44" height="44"></canvas><b id="hPLv"></b></div>
+  <div id="chaseH" class="hidden"><div class="ct"><b id="chaseN">Fuga!</b><span id="chaseT">00:15</span></div><div class="bar"><i id="chaseF"></i></div></div>
   <div class="htop">
     <div class="hrow"><span id="hName"></span><span id="hLvl"></span></div>
     <div class="bar"><i id="hpF"></i><span id="hpT"></span></div>

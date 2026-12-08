@@ -8,7 +8,7 @@ function hash2(x, y, s) { let h = (x * 374761393 + y * 668265263 + (s || 0) * 98
 function rimShade(c, up, dn) {
   const g = c.getContext('2d'), w = c.width, h = c.height, id = g.getImageData(0, 0, w, h), d = id.data;
   const [or, og, ob] = hexRGB(OUT), solid = new Uint8Array(w * h);
-  for (let i = 0; i < w * h; i++) { const a = d[i * 4 + 3] > 40; solid[i] = a ? ((d[i * 4] === or && d[i * 4 + 1] === og && d[i * 4 + 2] === ob) ? 2 : 1) : 0; }
+  for (let i = 0; i < w * h; i++) { const a = d[i * 4 + 3] > 40; solid[i] = a ? ((d[i * 4 + 3] === 254 || (d[i * 4] === or && d[i * 4 + 1] === og && d[i * 4 + 2] === ob)) ? 2 : 1) : 0; }
   const U = up == null ? 26 : up, D = dn == null ? 30 : dn;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x; if (solid[i] !== 1) continue;
@@ -281,9 +281,28 @@ const HERO_OUT = {
 };
 // estilo Assino Guerreiro: armadura escura com detalhes rubros
 const NINJA_OUT = { body: '#2e2a38', legs: '#24202c', boots: '#16141c', tab: 0, paul: 1, gold: 0, robe: 0, cowl: 0, sash: 1, mask: 0, bracer: 1 };
+// cada classe tem a sua armadura ninja: dá para reconhecer de longe
+const NINJA_CLS = {
+  guerreiro: { body: '#302b3c', legs: '#25202e', heavy: 1 },
+  arqueiro: { body: '#28342a', legs: '#1e2820', boots: '#18140f', paul: 0, quiver: 1, light: 1 },
+  mago: { body: '#2c2248', legs: '#221a38', robe: 1, paul: 0, rune: 1 },
+  assassino: { body: '#1c1a24', legs: '#17151d', boots: '#0e0c12', paul: 0, light: 1 },
+  paladino: { body: '#3c3846', legs: '#2a2632', gold: 1, heavy: 1 },
+};
+/** Contorno seletivo 16-bit: cada borda usa um tom escuro da cor vizinha (alpha 254 marca contorno). */
+function outlineSel(c) {
+  const g = c.getContext('2d'), w = c.width, h = c.height, id = g.getImageData(0, 0, w, h), d = id.data, a = new Uint8Array(w * h), src = new Uint8ClampedArray(d);
+  for (let i = 0; i < w * h; i++) a[i] = d[i * 4 + 3] > 40 ? 1 : 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (a[i]) continue; let r = 0, gg = 0, b = 0, n = 0;
+    for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1]) if (j >= 0 && a[j]) { r += src[j * 4]; gg += src[j * 4 + 1]; b += src[j * 4 + 2]; n++; }
+    if (n) { d[i * 4] = r / n * 0.22 + 16; d[i * 4 + 1] = gg / n * 0.18 + 10; d[i * 4 + 2] = b / n * 0.22 + 24; d[i * 4 + 3] = 254; }
+  }
+  g.putImageData(id, 0, 0); return c;
+}
 function genHero16(L, dir, pose, fr) {
   const FW = 26, FH = 32, [c, g] = mkCv(FW + 2, FH + 2), p = painter(g, 1, 1, 1), NJ = !!L.ninja, RED = ramp(L.accent || '#d0202c');
-  const O0 = NJ ? Object.assign({}, HERO_OUT[L.cls] || HERO_OUT.guerreiro, NINJA_OUT, L.cls === 'paladino' ? { body: '#3a3440', gold: 0 } : {}) : HERO_OUT[L.cls] || HERO_OUT.guerreiro, O = (L.body || L.legs || L.boots) ? Object.assign({}, O0, L.body ? { body: L.body } : {}, L.legs ? { legs: L.legs } : {}, L.boots ? { boots: L.boots } : {}) : O0, kc = L.emb || '#c83a3a', kd = L.trim || shade(kc, -40);
+  const O0 = NJ ? Object.assign({}, HERO_OUT[L.cls] || HERO_OUT.guerreiro, NINJA_OUT, NINJA_CLS[L.cls] || {}) : HERO_OUT[L.cls] || HERO_OUT.guerreiro, O = (L.body || L.legs || L.boots) ? Object.assign({}, O0, L.body ? { body: L.body } : {}, L.legs ? { legs: L.legs } : {}, L.boots ? { boots: L.boots } : {}) : O0, kc = L.emb || '#c83a3a', kd = L.trim || shade(kc, -40);
   const SK = ramp(L.skin || '#e0b088'), HR = ramp(L.hair || '#5a3a22'), BD = ramp(O.body), LG = ramp(O.legs), BT = ramp(O.boots), KC = ramp(kc);
   const bob = (pose === 'i' && fr === 1) ? 1 : (pose === 'w' && (fr === 1 || fr === 3)) ? 1 : 0, by = 3 + bob, cx = 13;
   const side = dir === 2, back = dir === 1, hs = (L.hat === 'hood' || L.hat === 'helm' || L.hat === 'wiz') ? (L.hairS === 'long' ? 'long' : 'short') : L.hairS || 'short';
@@ -298,7 +317,7 @@ function genHero16(L, dir, pose, fr) {
   if (L.cape) { const CP = ramp(L.capec || kd);
     if (back) { col(cx - 6, 12 + by, 12, 13, CP); p(cx - 6, 24 + by, 12, 1, CP[0]); for (let i = 0; i < 3; i++) p(cx - 3 + i * 3, 15 + by, 1, 8, CP[1]); }
     else if (side) { col(cx - 7, 12 + by, 4, 13 - (pose === 'w' ? fr % 2 : 0), CP); }
-    else { p(cx - 7, 13 + by, 2, 11, CP[1]); p(cx + 5, 13 + by, 2, 11, CP[0]); } }
+    else { p(cx - 8, 13 + by, 1, 11, CP[1]); p(cx + 7, 13 + by, 1, 11, CP[0]); p(cx - 8, 23 + by, 2, 1, CP[0]); p(cx + 6, 23 + by, 2, 1, CP[0]); } }
   // aljava nas costas (atrás do corpo na frente/lado)
   if (O.quiver && !back) { const qx = side ? cx - 6 : cx + 3; p(qx, 9 + by, 3, 8, '#6a4a2a'); p(qx, 9 + by, 1, 8, '#8a6a42'); p(qx, 7 + by, 1, 2, '#e8e0d0'); p(qx + 1, 6 + by, 1, 3, '#d84a3a'); p(qx + 2, 7 + by, 1, 2, '#e8e0d0'); }
   // pernas / manto
@@ -308,7 +327,7 @@ function genHero16(L, dir, pose, fr) {
     for (let y = 0; y < 7; y++) { const w = side ? 8 + Math.floor(y / 3) : 10 + Math.floor(y / 2), x0 = cx - Math.floor(w / 2) + (side ? st : 0); col(x0, 20 + by + y, w, 1, R); }
     const hw = side ? 10 : 13; p(cx - Math.floor(hw / 2), 26 + by, hw, 1, KC[1]); p(cx - Math.floor(hw / 2), 26 + by, hw, 1, L.cls === 'mago' ? '#c8a040' : KC[2]);
   } else {
-    const leg = (x, y, h, R) => { col(x, y, 3, h - 2, R); p(x, y + h - 2, 3, 2, BT[1]); p(x, y + h - 2, 1, 1, BT[3]); p(x, y + h - 1, 3, 1, BT[0]); };
+    const leg = (x, y, h, R) => { col(x, y, 3, h - 2, R); p(x, y + h - 2, 3, 2, BT[1]); p(x, y + h - 2, 1, 1, BT[3]); p(x, y + h - 1, 3, 1, BT[0]); if (NJ) { p(x, y + 2, 3, 1, shade(O.legs, 34)); p(x, y + 2, 1, 1, shade(O.legs, 60)); p(x, y + h - 3, 3, 1, O.gold ? '#c8961e' : RED[0]); } };
     if (side) { const st = pose === 'w' ? [0, 2, 0, -2][fr] : pose === 'a' ? 2 : 0; leg(cx - 2 - st, 21 + by - bob, 7 + bob, ramp(shade(O.legs, -12))); leg(cx - 1 + st, 21 + by - bob, 7 + bob, LG); }
     else { const l1 = pose === 'w' && fr === 1 ? -1 : 0, l2 = pose === 'w' && fr === 3 ? -1 : 0; leg(cx - 4, 21 + by + l1 - bob, 7 + bob - l1, LG); leg(cx + 1, 21 + by + l2 - bob, 7 + bob - l2, ramp(shade(O.legs, -10))); }
   }
@@ -322,17 +341,25 @@ function genHero16(L, dir, pose, fr) {
   if (L.cls === 'arqueiro') { p(tx, ty, tw, 1, BD[3]); if (!back) { p(side ? tx + 2 : tx + 1, ty + 1, 1, 7, '#5a3a22'); p(side ? tx + 2 : tx + 1, ty + 1, 1, 1, '#c8a040'); for (let i = 0; i < 3; i++) p(cx - 1 + (side ? 1 : 0), ty + 2 + i * 2, 2, 1, BD[1]); } else { p(tx + 2, ty, 1, 9, '#5a3a22'); } }
   if (L.cls === 'assassino' && !NJ) { if (!back) { for (let i = 0; i < 4; i++) p(tx + 1 + i * 2, ty + 1 + i, 2, 1, KC[1]); } p(tx, ty + 6, tw, 1, '#1a1820'); }
   if (L.cls === 'mago' && !NJ) { if (!back) { p(cx - 1, ty, 2, 9, '#c8a040'); p(cx - 1, ty, 1, 9, '#f0d070'); } p(tx, ty, tw, 1, BD[3]); }
-  if (NJ) { // placas escuras com fios rubros
-    p(tx + 1, ty + 1, tw - 2, 1, '#4a4658'); p(tx, ty + 4, tw, 1, '#1e1a26'); if (!back) { for (let i = 0; i < 3; i++) { p(cx - 3 + i, ty + i, 1, 1, RED[2]); p(cx + 2 - i, ty + i, 1, 1, RED[2]); } p(tx + 1, ty + 5, 2, 2, '#3e3a4a'); p(tx + tw - 3, ty + 5, 2, 2, '#3e3a4a'); p(tx + 1, ty + 5, 1, 1, '#5a566a'); } }
+  if (NJ) { // armadura ninja: gola em V, placas do abdômen, costuras rubras (ou douradas no paladino)
+    const TR = O.gold ? ramp('#f0c840') : RED, B2 = O.body; p(tx + 1, ty + 1, tw - 2, 1, shade(B2, 26)); p(tx, ty + 4, tw, 1, shade(B2, -20));
+    if (!back) { for (let i = 0; i < 4; i++) { const VC = SC ? shade(B2, 48) : TR[2], VD = SC ? shade(B2, 30) : TR[1]; if (!side) { p(cx - 1 - i, ty + i, 1, 1, VC); p(cx + i, ty + i, 1, 1, VD); } else p(cx + 1 - i, ty + i, 1, 1, VC); }
+      if (!side) { p(cx - 1, ty + 1, 2, 2, shade(B2, -28)); for (const ox of [-3, 1]) { p(cx + ox, ty + 5, 2, 2, shade(B2, 12)); p(cx + ox, ty + 5, 1, 1, shade(B2, 40)); } }
+      if (O.heavy && !side) { p(tx, ty + 1, 1, 7, shade(B2, 18)); p(tx + tw - 1, ty + 1, 1, 7, shade(B2, -26)); p(cx - 1, ty + 2, 2, 1, TR[3]); }
+      if (O.rune) { const gl = Math.floor(fr + by) % 2 ? RED[3] : RED[2]; p(cx - 1, ty + 4, 2, 1, gl); p(cx - 2, ty + 5, 1, 1, gl); p(cx + 1, ty + 5, 1, 1, gl); p(cx - 1, ty + 6, 2, 1, gl); }
+      if (O.light && !side) { p(tx + 1, ty + 2, 1, 4, TR[1]); p(tx + tw - 2, ty + 2, 1, 4, TR[0]); } }
+    else { for (let i = 0; i < 6; i++) { p(tx + 1 + i, ty + i, 1, 1, TR[1]); p(tx + tw - 2 - i, ty + i, 1, 1, TR[0]); } } }
   // cinto
   p(tx, ty + 7, tw, 1, '#3a2618'); if (!back) { p(cx - 1 + (side ? 2 : 0), ty + 7, 2, 1, '#f0c840'); }
   if (O.sash) { const SR = NJ ? RED : KC; p(tx, ty + 7, tw, 2, SR[1]); p(tx, ty + 7, tw, 1, SR[2]); if (NJ && !back) { p(cx + (side ? -3 : 2), ty + 8, 2, 4 + (wav % 2), SR[1]); p(cx + (side ? -3 : 2), ty + 8, 1, 4, SR[2]); } }
   // ombreiras
-  if (O.paul) { const PR = ramp(NJ ? '#44404e' : O.gold ? '#e8d8a0' : '#9aa4b2'); if (!side) { col(tx - 2, ty - 1, 4, 3, PR); col(tx + tw - 2, ty - 1, 4, 3, PR, true); p(tx - 2, ty + 2, 4, 1, PR[0]); p(tx + tw - 2, ty + 2, 4, 1, PR[0]); } else { col(cx - 2, ty - 1, 5, 3, PR); p(cx - 2, ty + 2, 5, 1, PR[0]); } }
+  if (O.paul) { const PR = ramp(NJ ? shade(O.body, 22) : O.gold ? '#e8d8a0' : '#9aa4b2'), PT = NJ ? (O.gold ? '#f0c840' : RED[2]) : PR[0], big = NJ && O.heavy ? 1 : 0;
+    if (!side) { col(tx - 2 - big, ty - 1, 4 + big, 3 + big, PR); col(tx + tw - 2, ty - 1, 4 + big, 3 + big, PR, true); p(tx - 2 - big, ty + 2 + big, 4 + big, 1, PT); p(tx + tw - 2, ty + 2 + big, 4 + big, 1, PT); if (NJ) { p(tx - 1 - big, ty - 1, 2, 1, shade(O.body, 60)); p(tx + tw - 1, ty - 1, 1, 1, shade(O.body, 45)); } }
+    else { col(cx - 2, ty - 1, 5 + big, 3 + big, PR); p(cx - 2, ty + 2 + big, 5 + big, 1, PT); } }
   if (O.cowl) { const CW = ramp(shade(O.cowl, 0)); if (!side) { col(tx - 1, ty - 1, tw + 2, 3, CW); p(cx - 1, ty + 2, 2, 2, CW[1]); } else col(tx - 1, ty - 1, tw + 1, 3, CW); }
   // braços
   let wx = 0, wy = 0, wpose = 0;
-  const arm = (x, y, h, R) => { col(x, y, 3, h, R); p(x, y + h, 3, 2, O.bracer ? '#5a3a22' : SK[2]); if (O.bracer) p(x, y + h + 2, 3, 1, SK[2]); };
+  const arm = (x, y, h, R) => { col(x, y, 3, h, R); p(x, y + h, 3, 2, NJ ? '#1e1a24' : O.bracer ? '#5a3a22' : SK[2]); if (NJ) p(x, y + h, 3, 1, O.gold ? '#c8961e' : RED[1]); if (O.bracer) p(x, y + h + 2, 3, 1, SK[2]); };
   const AR = L.body ? ramp(shade(L.body, 6)) : NJ ? ramp('#38343f') : (L.cls === 'guerreiro' || L.cls === 'paladino') ? ramp(O.gold ? '#d8d0b0' : '#7c8694') : BD;
   if (side) {
     const sw = pose === 'w' ? [0, 1, 0, -1][fr] : 0;
@@ -351,8 +378,11 @@ function genHero16(L, dir, pose, fr) {
   p(hx, hy + 1, 1, 7, SK[3]); p(hx + 8, hy + 1, 2, 8, SK[1]); p(hx + 1, hy + 9, 8, 1, SK[1]); p(hx + 9, hy + 2, 1, 6, SK[0]);
   if (!back) {
     if (!side) {
-      const EY = L.eye || (NJ ? '#e01828' : '#1a1420'); p(hx + 2, hy + 5, 1, 1, '#f4f4f8'); p(hx + 3, hy + 5, 1, 2, EY); p(hx + 6, hy + 5, 1, 2, EY); p(hx + 7, hy + 5, 1, 1, '#f4f4f8'); if (NJ) { p(hx + 2, hy + 4, 2, 1, '#1a1420'); p(hx + 6, hy + 4, 2, 1, '#1a1420'); p(hx + 3, hy + 5, 1, 1, '#ff8a7a'); p(hx + 6, hy + 5, 1, 1, '#ff8a7a'); }
-      p(hx + 2, hy + 4, 2, 1, HR[1]); p(hx + 6, hy + 4, 2, 1, HR[1]); p(hx + 4, hy + 8, 2, 1, L.fem ? '#c8505a' : SK[0]);
+      const EY = L.eye || (NJ ? '#e01828' : '#1a1420');
+      if (NJ) { // olhos de anime decididos: íris 2x2 com brilho, sobrancelhas inclinadas
+        p(hx + 1, hy + 5, 3, 2, '#f4f4f8'); p(hx + 6, hy + 5, 3, 2, '#f4f4f8'); p(hx + 2, hy + 5, 2, 2, EY); p(hx + 6, hy + 5, 2, 2, EY); p(hx + 2, hy + 6, 2, 1, shade(EY, -50)); p(hx + 6, hy + 6, 2, 1, shade(EY, -50)); p(hx + 2, hy + 5, 1, 1, '#ffffff'); p(hx + 6, hy + 5, 1, 1, '#ffd8d0');
+        p(hx + 1, hy + 3, 1, 1, '#1a1420'); p(hx + 2, hy + 4, 2, 1, '#1a1420'); p(hx + 8, hy + 3, 1, 1, '#1a1420'); p(hx + 6, hy + 4, 2, 1, '#1a1420'); p(hx + 1, hy + 7, 8, 1, shade(SK[2], -14)); }
+      else { p(hx + 2, hy + 5, 1, 1, '#f4f4f8'); p(hx + 3, hy + 5, 1, 2, EY); p(hx + 6, hy + 5, 1, 2, EY); p(hx + 7, hy + 5, 1, 1, '#f4f4f8'); p(hx + 2, hy + 4, 2, 1, HR[1]); p(hx + 6, hy + 4, 2, 1, HR[1]); } p(hx + 4, hy + 8, 2, 1, L.fem ? '#c8505a' : SK[0]);
       if (L.fem) { p(hx + 1, hy + 4, 1, 1, '#1a1420'); p(hx + 8, hy + 4, 1, 1, '#1a1420'); p(hx + 2, hy + 7, 1, 1, '#f0a0a0'); p(hx + 7, hy + 7, 1, 1, '#f0a0a0'); } p(hx + 1, hy + 7, 1, 1, shade(SK[2], -8)); p(hx + 8, hy + 7, 1, 1, SK[1]);
     } else {
       p(hx + 7, hy + 5, 1, 2, L.eye || (NJ ? '#e01828' : '#1a1420')); p(hx + 6, hy + 5, 1, 1, '#f4f4f8'); if (L.fem) { p(hx + 8, hy + 4, 1, 1, '#1a1420'); p(hx + 8, hy + 8, 1, 1, '#c8505a'); } p(hx + 6, hy + 4, 2, 1, HR[1]); p(hx + 10, hy + 6, 1, 1, SK[2]); p(hx + 8, hy + 8, 2, 1, SK[0]);
@@ -362,7 +392,7 @@ function genHero16(L, dir, pose, fr) {
   const hairTop = () => { p(hx, hy - 1, 10, 4, HR[2]); p(hx + 1, hy - 2, 8, 2, HR[2]); p(hx + 2, hy - 2, 5, 1, HR[3]); p(hx + 1, hy - 1, 3, 1, HR[3]); p(hx + 8, hy - 1, 2, 4, HR[1]); };
   if (back) { hairTop(); col(hx, hy + 1, 10, 7, HR); p(hx + 1, hy + 8, 8, 1, HR[1]); if (hs === 'long') { col(hx, hy + 8, 10, 6, HR); p(hx + 1, hy + 14, 8, 1, HR[0]); } }
   else if (side) { hairTop(); col(hx, hy + 1, 5, 6, HR); p(hx + 5, hy + 2, 2, 1, HR[2]); p(hx + 8, hy + 2, 2, 1, HR[2]); if (hs === 'long') { col(hx - 1, hy + 4, 5, 9, HR); p(hx - 1, hy + 12, 4, 1, HR[0]); } else p(hx + 1, hy + 7, 3, 1, HR[1]); }
-  else { hairTop(); for (let i = 0; i < 10; i++) { const d = [2, 3, 1, 2, 3, 2, 1, 3, 2, 2][i]; p(hx + i, hy + 2, 1, d, i < 3 ? HR[3] : i > 7 ? HR[1] : HR[2]); } p(hx, hy + 2, 1, 5, HR[2]); p(hx + 9, hy + 2, 1, 5, HR[1]);
+  else { hairTop(); for (let i = 0; i < 10; i++) { const d = hs === 'spiky' ? 1 : [2, 3, 1, 2, 3, 2, 1, 3, 2, 2][i]; p(hx + i, hy + 2, 1, d, i < 3 ? HR[3] : i > 7 ? HR[1] : HR[2]); } p(hx, hy + 2, 1, 5, HR[2]); p(hx + 9, hy + 2, 1, 5, HR[1]);
     if (hs === 'long') { col(hx - 1, hy + 3, 2, 10, HR); col(hx + 9, hy + 3, 2, 10, HR, true); } }
   if (hs === 'spiky') { // espetado, estilo herói de ação: pontas triangulares abertas
     const hc0 = L.hair || '#5a3a22', lum = parseInt(hc0.slice(1, 3), 16) + parseInt(hc0.slice(3, 5), 16) + parseInt(hc0.slice(5, 7), 16), HR = lum < 200 ? ramp(shade(hc0, 38)) : ramp(hc0);
@@ -370,7 +400,7 @@ function genHero16(L, dir, pose, fr) {
     const top = hy;
     if (side) { p(hx - 1, top - 2, 10, 4, HR[2]); [[0, 6, -5, 4], [3, 8, -5, 4], [6, 6, -4, 4], [-2, 4, -4, 3]].forEach(([ox, h, l, w]) => spike(hx + ox, top - 1, h, l, w)); spike(hx - 1, top + 3, 3, -3, 2); p(hx + 6, top + 2, 3, 1, HR[2]); p(hx + 7, top + 3, 2, 1, HR[1]); }
     else { p(hx - 1, top - 2, 12, 4, HR[2]); p(hx, top - 2, 4, 1, HR[3]); [[-2, 5, -4, 4], [1, 7, -2, 4], [4, 8, 0, 3], [6, 7, 2, 4], [8, 5, 4, 4]].forEach(([ox, h, l, w]) => spike(hx + ox, top - 1, h, l, w)); spike(hx - 2, top + 3, 4, -3, 3); spike(hx + 9, top + 3, 4, 3, 3);
-      if (!back) for (const ox of [1, 4, 7]) { p(hx + ox, top + 2, 3, 1, HR[2]); p(hx + ox + 1, top + 3, 1, 1, HR[1]); p(hx + ox, top + 2, 1, 1, HR[3]); } } }
+      if (!back) { for (const ox of [1, 4, 7]) { p(hx + ox, top + 2, 3, 1, HR[2]); p(hx + ox, top + 2, 1, 1, HR[3]); } p(hx + 5, top + 3, 1, 1, HR[1]); } } }
   if (hs === 'pony' && back) { col(hx + 3, hy + 6, 4, 7, HR); p(hx + 4, hy + 13, 2, 1, HR[0]); p(hx + 3, hy + 5, 4, 1, kc); }
   else if (hs === 'pony' && !side) p(hx + 8, hy + 1, 2, 1, kc);
   // chapéus e elmos que deixam o cabelo à mostra
@@ -386,7 +416,7 @@ function genHero16(L, dir, pose, fr) {
   if (L.plume && (hat ? hat === 'helm' : L.cls === 'guerreiro')) { p(hx + 4, hy - 8, 2, 5, L.plume); p(hx + 6, hy - 7, 2, 3, shade(L.plume, -30)); p(hx + 4, hy - 8, 1, 3, shade(L.plume, 30)); }
   // aljava nas costas (vista de trás)
   if (O.quiver && back) { p(cx + 1, 10 + by, 3, 9, '#6a4a2a'); p(cx + 1, 10 + by, 1, 9, '#8a6a42'); p(cx + 1, 8 + by, 1, 2, '#e8e0d0'); p(cx + 2, 7 + by, 1, 3, '#d84a3a'); p(cx + 3, 8 + by, 1, 2, '#e8e0d0'); }
-  if (SC) { const ny = hy + (NJ && !back ? 7 : 9); if (NJ && !back) { p(cx - (side ? 3 : 5), ny, side ? 9 : 11, 2, SC[2]); p(cx - (side ? 3 : 5), ny, side ? 9 : 11, 1, SC[3]); } p(cx - 5, ny + (NJ && !back ? 2 : 0), 11, 3, SC[2]); p(cx - 5, ny, 11, 1, SC[3]); p(cx - 5, ny + 2, 11, 1, SC[1]); p(cx - 5, ny + 3, 11, 1, SC[0]);
+  if (SC) { const ny = hy + (NJ && !back ? 7 : 9); if (NJ && !back && side) { p(cx - 3, ny, 9, 2, SC[2]); p(cx - 3, ny, 9, 1, SC[3]); } p(cx - 5, ny + (NJ && side ? 2 : 0), 11, 3, SC[2]); p(cx - 5, ny, 11, 1, SC[3]); p(cx - 5, ny + 2, 11, 1, SC[1]); p(cx - 5, ny + 3, 11, 1, SC[0]);
     if (!back && !side) { const t = wav % 2; p(cx + 3, ny + 3, 2, 5 + t, SC[2]); p(cx + 4, ny + 3, 1, 5 + t, SC[1]); p(cx + 5, ny + 4, 2, 4 - t, SC[1]); p(cx + 3, ny + 8 + t, 2, 1, SC[0]); }
     else if (side) { p(cx - 6, ny + 1, 2, 2, SC[1]); } }
   // escudo
@@ -395,7 +425,7 @@ function genHero16(L, dir, pose, fr) {
     else if (side) { col(cx + 1, ty, 5, 9, SR); p(cx + 1, ty, 5, 1, '#d8c070'); p(cx + 2, ty + 3, 3, 2, L.emb || '#e8c040'); }
     else col(tx - 4, ty + 1, 4, 8, ramp(shade(SR[2], -20))); }
   drawWeapon16(p, L.wpn, wx, wy, wpose, dir, L.wcol || '#d6dce6');
-  return outline(c);
+  return outlineSel(c);
 }
 // armas dos heróis com 3-4 tons
 function drawWeapon16(p, w, x, y, pose, dir, col) {
