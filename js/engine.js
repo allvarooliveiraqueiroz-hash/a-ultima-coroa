@@ -1,4 +1,4 @@
-// A Última Coroa — utilidades, entrada, áudio, geração de mapas e desenho
+// Lâminas do Firmamento — utilidades, entrada, áudio, geração de mapas e desenho
 'use strict';
 
 // ---------- Utilidades ----------

@@ -1,4 +1,4 @@
-// A Última Coroa — modelo do personagem principal (estilo anime), roupas visíveis e prévia 3D
+// Lâminas do Firmamento — modelo do personagem principal (estilo anime), roupas visíveis e prévia 3D
 'use strict';
 
 const HERO_DEFAULT = { hair: '#2a2228', coat: '#2a3a5a', hairStyle: 'espetado', eyes: '#3a6ad0', trim: '#c8a040' };
@@ -52,6 +52,7 @@ function heroModel(lookIn, style, opts) {
   }
   // ---- tronco ----
   const chest = new THREE.Group(); body.add(chest);
+  const fem = !!opts.female; if (fem) chest.scale.set(.88, 1, .86);
   mesh('torso', under, .34, .56, .26, 0, .3, 0, chest);
   const coatTorso = mesh('torso', style === 'cota' ? metalD : style === 'veu' ? M('#f2eef8') : main, .37, .56, .29, 0, .3, 0, chest);
   void coatTorso;
@@ -150,6 +151,17 @@ function heroModel(lookIn, style, opts) {
   const hs = L.hairStyle;
   const cap = mesh('sph', hairM, .37, .31, .36, -.025, .055, 0, head); void cap;
   mesh('sph', hairM, .3, .3, .34, -.08, -.02, 0, head);
+  if (hs === 'solto') {
+    // cabelo longo e liso, caindo pelas costas
+    mesh('sph', hairM, .39, .34, .38, -.03, .05, 0, head);
+    const back = new THREE.Group(); back.position.set(-.1, .02, 0); head.add(back); g.userData.ponytail = back;
+    mesh('box', hairM, .1, .5, .34, -.04, -.22, 0, back);
+    mesh('box', hairD, .09, .2, .3, -.05, -.52, 0, back);
+    const tip = mesh('cone', hairD, .3, .16, .09, -.05, -.68, 0, back); tip.rotation.x = Math.PI; tip.scale.set(.09, .16, .3);
+    for (const k of [1, -1]) { mesh('box', hairM, .08, .36, .07, .07, -.14, .165 * k, head); const lk = mesh('cone', hairD, .07, .12, .06, .07, -.38, .165 * k, head); lk.rotation.x = Math.PI; }
+    for (const [z, rz] of [[.09, .5], [.03, .35], [-.04, .3], [-.1, .45]]) { const b = spike(head, hairM, .12, .12, z, .7, -1, z * 1.6, .13, .075); void rz; void b; }
+    mesh('box', trim, .05, .05, .1, -.02, .16, -.14, head); // presilha
+  } else {
   const spikesBack = hs === 'curto' ? 7 : 11;
   for (let i = 0; i < spikesBack; i++) {
     const t = i / (spikesBack - 1), az = (t - .5) * 2.7, el = (i % 2 ? .22 : -.28) + (hs === 'franja' ? -.25 : 0);
@@ -171,6 +183,8 @@ function heroModel(lookIn, style, opts) {
     mesh('sph', trim, .06, .06, .06, 0, 0, 0, tail);
     for (let i = 0; i < 5; i++) mesh('sph', i % 2 ? hairD : hairM, .11 - i * .012, .14, .11 - i * .012, -.03 - i * .02, -.08 - i * .11, 0, tail);
   }
+  }
+  if (fem && style !== 'veu' && style !== 'gibao') { const sk = mesh('cone', dark, .5, .36, .42, 0, -.13, 0, body); sk.rotation.x = Math.PI; mesh('cyl', trim, .5, .02, .42, 0, -.3, 0, body).scale.set(.5, .02, .42); }
   addOutlines(g, 0.014);
   Object.assign(g.userData, { body, legs, rArm, lArm, rW, lW, head, chest, tails, h: 1.9, human: true, hero: true });
   return g;
@@ -183,7 +197,7 @@ function playerHeroParams() {
   return { look: P.look, style: armorStyle(armor()), weapon: wType(), dual: dualActive(), accessory: acc ? (acc.bonus && acc.bonus.str ? '#ff6a4a' : '#6ad8ff') : null };
 }
 function buildHero(p) {
-  const g = heroModel(p.look, p.style, p);
+  const g = heroModel(p.look, p.style, p); if (p.female) g.scale.setScalar(0.93);
   setWeapon(g, 'r', p.weapon === 'punhos' ? 'punhos' : p.weapon);
   if (p.dual) setWeapon(g, 'l', 'espada');
   else if (p.weapon === 'punhos') setWeapon(g, 'l', 'punhos');
@@ -232,7 +246,7 @@ const Preview = {
   },
   loop() {
     if (!this.canvas.isConnected) { this.running = false; return; }
-    const p = this.src(); const k = heroKey(p.look, p.style, p.weapon, p.dual, p.accessory);
+    const p = this.src(); const k = heroKey(p.look, p.style, p.weapon, p.dual, p.accessory) + (p.female ? 'f' : '');
     if (k !== this.key) { if (this.model) { this.scene.remove(this.model); for (const m of this.model.userData.mats) m.dispose(); } this.model = buildHero(p); this.scene.add(this.model); this.key = k; }
     if (this.drag == null) this.rot += 0.006;
     this.model.rotation.y = this.rot;

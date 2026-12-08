@@ -1,4 +1,4 @@
-// A Última Coroa — dados do jogo (armas, golpes, skills, andares, inimigos, chefes)
+// Lâminas do Firmamento — dados do jogo (armas, golpes, skills, andares, inimigos, chefes)
 'use strict';
 
 const TILE = 32;
@@ -189,7 +189,7 @@ const OUTFITS = {
   manto:     { name: 'Manto', item: 'Manto', defM: 1, desc: 'Casaco curto com capa e capuz.' },
   veu:       { name: 'Véu', item: 'Véu', defM: 1, desc: 'Túnica longa e esvoaçante.' },
 };
-const HAIR_STYLES = { espetado: 'Espetado', curto: 'Curto', longo: 'Longo preso', franja: 'Franja longa' };
+const HAIR_STYLES = { espetado: 'Espetado', curto: 'Curto', longo: 'Longo preso', franja: 'Franja longa', solto: 'Longo solto' };
 function makeArmor(tier, rarity, nameOverride, bonus, style) {
   style = style || 'cota'; const o = OUTFITS[style];
   const def = Math.round(6 * Math.pow(1.36, tier - 1) * RARITY_MULT[rarity] * o.defM);

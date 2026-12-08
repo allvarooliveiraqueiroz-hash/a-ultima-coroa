@@ -1,4 +1,4 @@
-// A Última Coroa — mundo em 3D (Three.js) com câmera em 3ª pessoa e visual cel-shaded
+// Lâminas do Firmamento — mundo em 3D (Three.js) com câmera em 3ª pessoa e visual cel-shaded
 'use strict';
 
 const U = 1 / TILE; // pixels do mundo -> unidades 3D (1 tile = 1 unidade)
@@ -441,6 +441,7 @@ const R3 = {
       g.userData.shield.visible = !!b.barrier; g.userData.shield.material.opacity = .14 + Math.sin(G.t * 6) * .06;
       for (const m of g.userData.blades) m.emissive.set(winding ? '#ff6a3a' : '#000000');
     }
+    if (typeof guideSync === 'function') guideSync(this);
     // remove o que sumiu
     for (let i = this.dyn.children.length - 1; i >= 0; i--) { const c = this.dyn.children[i]; if (c.userData.seen !== this.frameN && c.userData.key) { this.dyn.remove(c); for (const m of c.userData.mats || []) m.dispose(); } }
     // objetos dinâmicos

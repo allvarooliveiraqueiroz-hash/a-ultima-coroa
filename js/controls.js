@@ -1,4 +1,4 @@
-// A Última Coroa — ações configuráveis, configurações salvas, controle (gamepad) e controles de toque
+// Lâminas do Firmamento — ações configuráveis, configurações salvas, controle (gamepad) e controles de toque
 'use strict';
 
 // [id, nome, tecla padrão]
@@ -23,6 +23,7 @@ const CFG_DEFAULT = {
   padDead: 0.2, padSens: 1, rumble: true,
   quality: IS_COARSE ? 'media' : 'alta',
   vol: 0.35, muted: false, hints: true,
+  guide: true, guideTips: 'normal', guideArrow: true,
 };
 let CFG = JSON.parse(JSON.stringify(CFG_DEFAULT));
 function loadCfg() {

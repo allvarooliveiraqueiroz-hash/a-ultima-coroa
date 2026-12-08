@@ -1,4 +1,4 @@
-// A Última Coroa — painel de Configurações e navegação das janelas com controle
+// Lâminas do Firmamento — painel de Configurações e navegação das janelas com controle
 'use strict';
 
 Object.assign(UI, {
@@ -23,7 +23,7 @@ Object.assign(UI, {
   // ---------- Configurações ----------
   settings(back, tab) {
     tab = tab || (Touch.want() ? 'toque' : 'controles');
-    const tabs = [['controles', 'Teclado'], ['camera', 'Câmera'], ['toque', 'Celular'], ['controle', 'Controle'], ['graficos', 'Gráficos'], ['som', 'Som']];
+    const tabs = [['controles', 'Teclado'], ['camera', 'Câmera'], ['toque', 'Celular'], ['controle', 'Controle'], ['guia', 'Guia'], ['graficos', 'Gráficos'], ['som', 'Som']];
     const tog = (k, label, desc) => `<div class="opt"><div><b>${label}</b>${desc ? `<small>${desc}</small>` : ''}</div><button class="tgl ${CFG[k] ? 'on' : ''}" data-act="tog" data-k="${k}" aria-pressed="${!!CFG[k]}">${CFG[k] ? 'Ligado' : 'Desligado'}</button></div>`;
     const rng = (k, label, min, max, step, fmtv) => `<div class="opt"><div><b>${label}</b><small id="v_${k}">${fmtv(CFG[k])}</small></div><input type="range" id="r_${k}" min="${min}" max="${max}" step="${step}" value="${CFG[k]}" aria-label="${label}"></div>`;
     const pick = (k, label, opts, desc) => `<div class="opt"><div><b>${label}</b>${desc ? `<small>${desc}</small>` : ''}</div><div class="chips">${opts.map(([v, n]) => `<button class="${CFG[k] === v ? 'on' : ''}" data-act="pick" data-k="${k}" data-v="${v}">${n}</button>`).join('')}</div></div>`;
@@ -62,6 +62,7 @@ Object.assign(UI, {
           + rng('padDead', 'Zona morta dos analógicos', 0.05, 0.45, 0.01, pct) + rng('padSens', 'Sensibilidade da câmera', 0.3, 2.5, 0.05, x) + tog('rumble', 'Vibração do controle')
           + `<div class="btns left"><button data-act="testRumble">Testar vibração</button></div>`;
       }
+      if (tab === 'guia') body = `<p class="note">A Nyra é uma guia que anda com você, ajuda nas lutas, faz curativos quando sua vida está baixa e dá dicas. A seta e a trilha douradas mostram o próximo objetivo.</p>` + tog('guide', 'Guia acompanhante (Nyra)') + pick('guideTips', 'Dicas da guia', [['normal', 'Todas'], ['poucas', 'Só as importantes'], ['off', 'Nenhuma']]) + tog('guideArrow', 'Seta e trilha do objetivo');
       if (tab === 'graficos') body = pick('quality', 'Qualidade gráfica', [['baixa', 'Baixa'], ['media', 'Média'], ['alta', 'Alta']], 'Baixa: sem sombras e resolução menor (melhor para celular). Média: sombras simples. Alta: sombras suaves e mais nitidez.');
       if (tab === 'som') body = rng('vol', 'Volume', 0, 1, 0.05, pct) + tog('muted', 'Silenciar');
       return `<div class="panel menu settings"><div class="tabs">${tabs.map(([k, n]) => `<button class="${k === tab ? 'on' : ''}" data-act="tab" data-v="${k}">${n}</button>`).join('')}<button class="x" data-act="close" aria-label="Fechar">×</button></div>

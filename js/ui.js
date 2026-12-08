@@ -1,4 +1,4 @@
-// A Última Coroa — interface HTML (menus, diálogos, lojas, criação) e laço principal
+// Lâminas do Firmamento — interface HTML (menus, diálogos, lojas, criação) e laço principal
 'use strict';
 
 const LOOK_PAL = {
@@ -31,7 +31,7 @@ const UI = {
     this.refresh(); G.paused = true; Input.down = {}; Input.pressed = {};
   },
   refresh() { if (this.renderFn) { const sc = this.el.querySelector('.scrollbox'); const top = sc ? sc.scrollTop : 0; this.el.innerHTML = this.renderFn(); const sc2 = this.el.querySelector('.scrollbox'); if (sc2) sc2.scrollTop = top; const pv = this.el.querySelector('#pvslot'); if (pv && this.pvSrc) Preview.attach(pv, this.pvSrc); } },
-  close() { this.el.className = ''; this.el.innerHTML = ''; this.renderFn = null; this.handlers = {}; G.paused = false; Input.down = {}; Input.pressed = {}; if (this.afterClose) { const f = this.afterClose; this.afterClose = null; f(); } },
+  close() { this.closedAt = performance.now(); this.el.className = ''; this.el.innerHTML = ''; this.renderFn = null; this.handlers = {}; G.paused = false; Input.down = {}; Input.pressed = {}; if (this.afterClose) { const f = this.afterClose; this.afterClose = null; f(); } },
   isOpen() { return this.el.classList.contains('show'); },
 
   // ---------- Diálogo ----------
@@ -66,7 +66,7 @@ const UI = {
           <g opacity=".7"><ellipse cx="140" cy="300" rx="110" ry="14" fill="#fff" opacity=".25"/><ellipse cx="680" cy="250" rx="140" ry="16" fill="#fff" opacity=".2"/><ellipse cx="620" cy="420" rx="160" ry="18" fill="#ffe2c0" opacity=".25"/></g>
         </svg></div>
         <div class="title-card">
-          <h1>A Última Coroa</h1>
+          <h1>Lâminas do Firmamento</h1>
           <p class="lead">Um castelo flutuante de dez andares. Nenhum botão de sair. Sem classes, sem magia: só o que você treinar com a própria lâmina.</p>
           <div class="btns">
             ${has ? '<button class="primary" data-act="cont">Continuar</button>' : ''}
@@ -75,7 +75,7 @@ const UI = {
             <button data-act="settings">Configurações</button>
           </div>
           ${mon.length ? `<p class="small">Monumento dos Caídos: ${mon.length} nome(s) gravado(s).</p>` : ''}
-          <p class="small">Jogo original de ação e RPG. Teclado e mouse.</p>
+          <p class="small">Jogo original de ação e RPG. Teclado e mouse, controle ou celular.</p>
         </div>
       </div>`, {
       cont: () => { if (loadSave()) { this.close(); startWorld(false); } },
@@ -442,7 +442,7 @@ const UI = {
       ['Iara', 'Acabou... Bóris, você está chorando?'],
       ['Bóris', 'É poeira de coroa. Muita poeira.'],
       ['Iara', `${P.name}, obrigada. Lá fora, a gente se encontra de novo.`],
-      ['Arbítrio', 'Desconectando. Obrigado por jogar A Última Coroa.'],
+      ['Arbítrio', 'Desconectando. Obrigado por jogar Lâminas do Firmamento.'],
     ];
     this.dialog(lines, () => {
       saveGame(true);

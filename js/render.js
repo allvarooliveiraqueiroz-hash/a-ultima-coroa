@@ -1,4 +1,4 @@
-// A Última Coroa — HUD sobre o mundo 3D (o mundo é desenhado em render3d.js)
+// Lâminas do Firmamento — HUD sobre o mundo 3D (o mundo é desenhado em render3d.js)
 'use strict';
 
 const FONT_T = 'Cinzel, Georgia, serif';
@@ -21,6 +21,7 @@ function render() {
     if (G.fade > 0) { g.fillStyle = `rgba(4,6,12,${G.fade})`; g.fillRect(0, 0, W, H); }
     return;
   }
+  drawObjective(g, W, H);
   const P2 = (x, y, h) => R3.project(x, y, h);
   // cursores, nomes e barras
   for (const n of S.map.npcs) if (!n.object) { const p = dist(n, pl) < 520 && P2(n.x, n.y, headY(n)); if (p) drawCursor(g, p.x, p.y, '#ffd84a', n.name, null, dist(n, pl) < 160 ? n.role : null); }
@@ -34,6 +35,7 @@ function render() {
   }
   for (const a of S.allies) { const p = P2(a.x, a.y, headY(a)); if (p) drawCursor(g, p.x, p.y, a.down ? '#7a8a7a' : '#5aff7a', a.name, a.hp / a.maxHp); }
   if (S.boss && !S.boss.dead) { if (pl.lock === S.boss) drawLock(g, S.boss); if (!S.boss.air) { const p = P2(S.boss.x, S.boss.y, headY(S.boss, .6)); if (p) drawCursor(g, p.x, p.y, '#ff2a2a', S.boss.stagger > 0 ? 'ATORDOADO' : null, null); } }
+  drawGuideHUD(g, W, H);
   // textos flutuantes
   for (const t of S.texts) {
     const p = P2(t.x, t.y0 != null ? t.y0 : t.y, 1.9 + t.rise); if (!p) continue;
@@ -44,8 +46,8 @@ function render() {
   // prompt de interação
   const it = nearestInteract();
   if (it && pl.state === 'idle') {
-    const label = it.type === 'npc' ? `Falar com ${it.o.name}` : it.type === 'gate' ? 'Portal de Teletransporte' : it.type === 'bossdoor' ? 'Sala do Chefe: Reunião de Estratégia' : it.type === 'node' ? (it.o.kind === 'ore' ? 'Minerar' : 'Colher ervas') : it.o.locked ? 'Baú trancado' : 'Abrir baú';
-    const p = P2(it.o.x, it.o.y, it.type === 'npc' ? 2.7 : 1.6);
+    const label = it.type === 'guide' ? `Falar com ${GUIDE_NAME}` : it.type === 'npc' ? `Falar com ${it.o.name}` : it.type === 'gate' ? 'Portal de Teletransporte' : it.type === 'bossdoor' ? 'Sala do Chefe: Reunião de Estratégia' : it.type === 'node' ? (it.o.kind === 'ore' ? 'Minerar' : 'Colher ervas') : it.o.locked ? 'Baú trancado' : 'Abrir baú';
+    const p = P2(it.o.x, it.o.y, it.type === 'npc' || it.type === 'guide' ? 2.7 : 1.6);
     if (p) drawPrompt(g, p.x, p.y - 28, (hintKey('interact') ? `[${hintKey('interact')}] ` : '') + label);
   }
   // vinheta e tons

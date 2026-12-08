@@ -1,4 +1,4 @@
-// A Última Coroa — núcleo: estado, jogador, combate, IA, chefes, cenas, HUD
+// Lâminas do Firmamento — núcleo: estado, jogador, combate, IA, chefes, cenas, HUD
 'use strict';
 
 const SAVE_KEY = 'ultimaCoroa_save_v1';
