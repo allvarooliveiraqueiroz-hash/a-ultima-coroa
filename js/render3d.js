@@ -19,7 +19,7 @@ function geo(k) {
     cone: () => new THREE.ConeGeometry(0.5, 1, 14), ico: () => new THREE.IcosahedronGeometry(0.5, 0), oct: () => new THREE.OctahedronGeometry(0.5, 0),
     roof: () => { const g = new THREE.ConeGeometry(0.5, 1, 4); g.rotateY(Math.PI / 4); return g; },
     plane: () => { const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; },
-    trunk: () => new THREE.CylinderGeometry(0.09, 0.14, 1, 7), crown: () => new THREE.IcosahedronGeometry(0.5, 1),
+    trunk: () => new THREE.CylinderGeometry(0.09, 0.14, 1, 7), torso: () => new THREE.CylinderGeometry(0.5, 0.4, 1, 12), crown: () => new THREE.IcosahedronGeometry(0.5, 1),
   }[k];
   return (GEO[k] = mk());
 }
@@ -338,10 +338,11 @@ const R3 = {
     const u = g.userData, w = u.walk;
     const legA = u.moving ? Math.sin(w) * 0.7 : 0;
     u.legs[0].rotation.z = legA; u.legs[1].rotation.z = -legA;
-    u.body.position.y = 0.85 + (u.moving ? Math.abs(Math.sin(w)) * 0.05 : Math.sin(G.t * 2) * 0.01);
+    const by = u.hero ? 0.92 : 0.85;
+    u.body.position.y = by + (u.moving ? Math.abs(Math.sin(w)) * 0.05 : Math.sin(G.t * 2) * 0.01);
     u.body.rotation.set(0, 0, 0);
     const R = u.rArm.rotation, L = u.lArm.rotation, RW = u.rW.rotation, LW = u.lW.rotation;
-    R.set(0, 0, u.moving ? -legA * .6 + .25 : .3); L.set(0, 0, u.moving ? legA * .6 + .1 : .15); RW.set(0, 0, -0.25); LW.set(0, 0, -0.25);
+    R.set(0, 0, u.moving ? -legA * .6 + .25 : .3); L.set(0, 0, u.moving ? legA * .6 + .1 : .15); RW.set(0, 0, u.hero ? -0.6 : -0.25); LW.set(u.hero ? -0.3 : 0, 0, u.hero ? -0.6 : -0.25);
     if (!st) return;
     const k = st.k || 0;
     switch (st.mode) {
@@ -350,7 +351,7 @@ const R3 = {
       case 'art': { const a = Math.sin(st.t * 26); R.set(0, a * 1.5, 1.5); RW.set(0, 0, -1.5); u.body.rotation.y = a * .45; if (st.dual) { L.set(0, -Math.sin(st.t * 26 + 1.6) * 1.5, 1.5); LW.set(0, 0, -1.5); } break; }
       case 'parry': R.set(0, .6, 1.5); RW.set(1.57, 0, -1.5); if (st.dual) { L.set(0, -.6, 1.5); LW.set(-1.57, 0, -1.5); } break;
       case 'post': u.body.rotation.z = -.28; u.body.position.y -= .1; R.set(0, .9, 1.0); RW.set(0, 0, -1.3); if (st.dual) L.set(0, -.9, 1.0); break;
-      case 'roll': u.body.rotation.z = -k * Math.PI * 2; u.body.position.y = .55; break;
+      case 'roll': u.body.rotation.z = -k * Math.PI * 2; u.body.position.y = by - .3; break;
       case 'stun': u.body.rotation.x = Math.sin(G.t * 14) * .15; break;
       case 'windup': R.set(0, -1.2, 2.4); RW.set(0, 0, -1.5); u.body.rotation.y = -.4; break;
       case 'cast': R.set(0, 0, 2.9); L.set(0, 0, 2.9); break;
@@ -377,11 +378,10 @@ const R3 = {
 
   sync(dt) {
     this.frameN++;
-    const look = P.look || {};
     // jogador
-    const dual = dualActive();
-    pl._key = 'p' + wType() + (dual ? 'd' : '') + (look.coat || '');
-    const pg = this.ent(pl, () => { const g = humanoid({ body: look.coat || '#2a3a5a', hair: look.hair || '#2a2228', leg: '#1e1c26' }); setWeapon(g, 'r', wType()); if (dual) setWeapon(g, 'l', 'espada'); return g; });
+    const dual = dualActive(), hp = playerHeroParams();
+    pl._key = heroKey(hp.look, hp.style, hp.weapon, hp.dual, hp.accessory);
+    const pg = this.ent(pl, () => buildHero(hp));
     pg.visible = pl.state !== 'dead';
     let st = null; const isDualArt = pl.art && pl.art.dual;
     if (pl.state === 'attack') st = { mode: 'swing', k: pl.st / pl.atkDur, dual };
@@ -392,6 +392,7 @@ const R3 = {
     else if (pl.state === 'roll') st = { mode: 'roll', k: pl.st / 0.3 };
     else if (pl.state === 'stun') st = { mode: 'stun' };
     this.animHuman(pg, st);
+    { const u = pg.userData, sp = u.moving ? clamp(Math.hypot(pl.vx || 0, pl.vy || 0) / 150, 0.6, 1.4) : 0; u.spd = lerp(u.spd || 0, pl.state === 'roll' ? 1.4 : sp, Math.min(1, dt * 8)); animHeroExtra(pg, u.spd, pl.state); }
     // brilho da espada (golpe de espada)
     const glowC = pl.state === 'pre' ? pl.preArt.color : pl.state === 'art' ? pl.art.color : pl.state === 'parry' && pl.parryT < 0.15 ? '#bff' : null;
     for (const m of pg.userData.blades) { if (glowC) { m.emissive.set(glowC); m.emissiveIntensity = pl.state === 'pre' ? 0.6 + Math.sin(G.t * 30) * 0.3 : 1.2; } else if (!pg.userData.fl) { m.emissive.set('#000000'); } }
@@ -516,6 +517,16 @@ const R3 = {
       if (pl.lock && !pl.lock.dead) G.camYaw += angDiff(G.camYaw, angTo(pl, pl.lock)) * Math.min(1, dt * 5);
     }
     Input.mouse.dx = 0;
+    if (G.photo && (pl.state !== 'idle' || S.enemies.some((e) => e.aware && !e.dead && dist(e, pl) < 220))) G.photo = false;
+    if (G.photo) {
+      G.photoYaw += (Input.down['arrowleft'] ? -1.5 : Input.down['arrowright'] ? 1.5 : 0) * dt + Input.mouse.dx * 0.004; Input.mouse.dx = 0;
+      const a = (pl.facing || 0) + G.photoYaw, px2 = pl.x * U, pz2 = pl.y * U, dd = clamp(G.camDist * 0.42, 1.6, 4);
+      const want2 = this.tmpV.set(px2 + Math.cos(a) * dd, 1.45, pz2 + Math.sin(a) * dd);
+      this.camera.position.lerp(want2, 1 - Math.exp(-dt * 6));
+      if (!this.look) this.look = new THREE.Vector3(); this.look.lerp(this.tmpV.set(px2, 1.25, pz2), 1 - Math.exp(-dt * 8)); this.camera.lookAt(this.look);
+      this.sun.position.set(px2 + 7, 15, pz2 + 5); this.sun.target.position.set(px2, 0, pz2);
+      return;
+    }
     const yaw = G.camYaw, px = pl.x * U, pz = pl.y * U;
     // recuo da câmera contra paredes
     let d = S.kind === 'arena' ? Math.max(G.camDist, 7.5) : G.camDist;

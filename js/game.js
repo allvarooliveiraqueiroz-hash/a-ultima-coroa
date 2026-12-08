@@ -18,7 +18,7 @@ let UID = 1;
 // ---------- Personagem ----------
 function newCharacter(opt) {
   const w = makeWeapon(opt.weapon, 1, 'loja');
-  const a = makeArmor(1, 'loja', 'Gibão de Viajante');
+  const a = makeArmor(1, 'loja', 'Gibão de Viajante', null, 'gibao');
   const wSkill = WEAPON_TYPES[opt.weapon].skill;
   P = {
     v: 1, name: opt.name, hardcore: !!opt.hardcore, look: opt.look, created: Date.now(), playTime: 0, deaths: 0, kills: 0,
@@ -51,7 +51,8 @@ function dualActive() { return slotted('gemeas') && wType() === 'espada' && !!of
 function checkGemeas() {
   if (P.unlocked.gemeas || prof('w_espada') < 200 || P.perfectParries < 10) return;
   P.unlocked.gemeas = true;
-  announce('Arbítrio: a Skill Única «Lâminas Gêmeas» foi concedida. Coloque-a num slot e equipe uma segunda espada na mão esquerda.');
+  const coat = makeArmor(Math.max(2, P.maxFloor), 'unica', 'Sobretudo da Meia-Noite', { agi: 3 + P.maxFloor, str: 1 + Math.floor(P.maxFloor / 2) }, 'sobretudo'); addGear(coat);
+  announce('Arbítrio: a Skill Única «Lâminas Gêmeas» foi concedida. Coloque-a num slot e equipe uma segunda espada na mão esquerda. Junto com ela veio o Sobretudo da Meia-Noite.');
   Audio2.sfx('level');
 }
 const slotted = (id) => P.slots.includes(id);

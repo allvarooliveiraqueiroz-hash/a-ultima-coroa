@@ -20,6 +20,7 @@ Abra `index.html` num navegador com WebGL (ou sirva a pasta com `python3 -m http
 | G | Faca de arremesso |
 | Z / X / C | Poção / Cristal de Cura / Cristal de Teleporte |
 | E | Interagir |
+| F | Modo foto (câmera de frente, sem HUD) |
 | Tab / I | Menu |
 
 ## Sistemas
@@ -28,7 +29,8 @@ Abra `index.html` num navegador com WebGL (ou sirva a pasta com `python3 -m http
 - **Só FOR e AGI.** São 3 pontos por nível, sem nível máximo. HP é o único recurso: não há mana.
 - **Sem magia e sem arcos.** A cura vem de poções, cristais, Regeneração em Combate e Primeiros Socorros. O único ataque à distância são as facas de arremesso.
 - **Golpes de espada** com brilho no pré-movimento, execução automática, pós-movimento vulnerável (+50% de dano recebido) e recarga por golpe. Há também uma composição secreta (Espada + Artes Marciais).
-- **Lâminas Gêmeas** (Skill Única): com 200 de proficiência em Espada e 10 Aparos Perfeitos, o Arbítrio concede a skill. Coloque-a num slot e equipe uma segunda espada na mão esquerda (menu Itens). Ela dá 5 golpes de duas espadas, até a Ruptura do Firmamento, com 25 golpes.
+- **Personagem e roupas:** o herói tem modelo próprio em estilo anime. A roupa equipada aparece no corpo: Gibão, Cota Leve, Sobretudo (casaco longo), Peitoral, Manto (com capa) e Véu. Na aba Aparência do menu você troca penteado, cores de cabelo, olhos, roupa e detalhes, com prévia 3D.
+- **Lâminas Gêmeas** (Skill Única): com 200 de proficiência em Espada e 10 Aparos Perfeitos, o Arbítrio concede a skill. Coloque-a num slot e equipe uma segunda espada na mão esquerda (menu Itens). Junto com ela vem o Sobretudo da Meia-Noite. Ela dá 5 golpes de duas espadas, até a Ruptura do Firmamento, com 25 golpes.
 - **Chefes** com 4 ou 5 barras de HP. Cada barra muda de fase, e a última muda a arma e o padrão. Eles se adaptam a golpes repetidos e o Switch zera essa adaptação. Quem dá o golpe final ganha o bônus de Último Golpe. Os andares 9 e 10 são Anti-Cristal, e o 10 ainda se sela.
 - **Arbítrio**, o sistema que governa o mundo: gera missões, reequilibra o chefe a cada nova tentativa, reduz a EXP quando há caça excessiva e faz surgir a Lebre Dourada.
 - **Economia:** Ducados, loja, ferraria com aprimoramento +N (cinco parâmetros, chance de falha, teto de tentativas por arma), forja com materiais, durabilidade e reparo, Negociação, culinária e coleta.
@@ -44,5 +46,6 @@ O progresso é salvo no `localStorage` do navegador.
 - `js/render3d.js`: mundo 3D (Three.js), modelos cel-shaded, animações e câmera em 3ª pessoa
 - `js/vendor/three.min.js`: Three.js r128 (licença MIT em `THREE-LICENSE.txt`)
 - `js/game.js`: estado, combate, IA, chefes, duelos e eventos
+- `js/hero.js`: modelo do personagem principal, roupas visíveis e prévia 3D
 - `js/render.js`: HUD sobre o mundo 3D
 - `js/ui.js`: menus, NPCs, lojas, criação de personagem e laço principal

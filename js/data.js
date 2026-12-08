@@ -180,9 +180,27 @@ function makeWeapon(type, tier, rarity, nameOverride, bonus) {
     bonus: bonus || null,
   });
 }
-function makeArmor(tier, rarity, nameOverride, bonus) {
-  const def = Math.round(6 * Math.pow(1.36, tier - 1) * RARITY_MULT[rarity]);
-  return fixDur({ uid: ITEM_UID++, kind: 'armadura', tier, rarity, name: nameOverride || ('Cota Leve ' + TIER_PREFIX[tier]), def, maxDur: 140 + tier * 60, dur: 0, bonus: bonus || null });
+// Roupas: o estilo muda o visual do personagem e um pouco os atributos
+const OUTFITS = {
+  gibao:     { name: 'Gibão', item: 'Gibão', defM: 0.9, desc: 'Túnica simples de viajante.' },
+  cota:      { name: 'Cota Leve', item: 'Cota Leve', defM: 1, desc: 'Malha leve com colete de couro e ombreira.' },
+  sobretudo: { name: 'Sobretudo', item: 'Sobretudo', defM: 0.85, agi: true, desc: 'Casaco longo de espadachim. Menos defesa, +AGI.' },
+  placas:    { name: 'Peitoral', item: 'Peitoral', defM: 1.25, desc: 'Placas leves: peitoral, ombreiras e manoplas. Mais defesa.' },
+  manto:     { name: 'Manto', item: 'Manto', defM: 1, desc: 'Casaco curto com capa e capuz.' },
+  veu:       { name: 'Véu', item: 'Véu', defM: 1, desc: 'Túnica longa e esvoaçante.' },
+};
+const HAIR_STYLES = { espetado: 'Espetado', curto: 'Curto', longo: 'Longo preso', franja: 'Franja longa' };
+function makeArmor(tier, rarity, nameOverride, bonus, style) {
+  style = style || 'cota'; const o = OUTFITS[style];
+  const def = Math.round(6 * Math.pow(1.36, tier - 1) * RARITY_MULT[rarity] * o.defM);
+  if (o.agi && !bonus) bonus = { agi: 1 + Math.floor(tier / 2) };
+  return fixDur({ uid: ITEM_UID++, kind: 'armadura', tier, rarity, style, name: nameOverride || (o.item + ' ' + TIER_PREFIX[tier]), def, maxDur: 140 + tier * 60, dur: 0, bonus: bonus || null });
+}
+function armorStyle(a) {
+  if (!a) return 'nenhuma';
+  if (a.style) return a.style;
+  if (/Gibão/.test(a.name)) return 'gibao'; if (/Manto/.test(a.name)) return 'manto'; if (/Véu/.test(a.name)) return 'veu';
+  return 'cota';
 }
 function makeAccessory(tier, stat, nameOverride) {
   const v = 1 + Math.floor(tier * 1.2);
@@ -313,7 +331,7 @@ const BOSSES = {
       { name: 'Montante', moves: ['combo', 'swipe', 'leap', 'combo', 'charge'], spd: 1.35, shout: 'O Margrave joga o escudo fora e saca uma Montante! O padrão mudou!' },
     ],
     adds: ['Escudeiro de Ferrugem', 'melee', '#9a6a4a', 'knight', 'impacto', 'corte'],
-    lastAttack: () => makeArmor(2, 'unica', 'Manto do Crepúsculo', { agi: 4, str: 2 }),
+    lastAttack: () => makeArmor(2, 'unica', 'Manto do Crepúsculo', { agi: 4, str: 2 }, 'manto'),
     intro: 'Uma armadura vazia, cheia de ferrugem e raiva. Dizem que o elmo ainda lembra quem a vestia.',
   },
   cornupeto: {
@@ -410,7 +428,7 @@ const BOSSES = {
       { moves: ['nova', 'roots', 'leap', 'combo', 'volley'], spd: 1.35, shout: 'A Jardineira floresce: pétalas cortantes enchem o ar!' },
     ],
     adds: ['Dioneia Gigante', 'heavy', '#5aa04a', 'treant', 'corte', 'impacto'],
-    lastAttack: () => makeArmor(10, 'unica', 'Véu das Mil Pétalas', { agi: 8, str: 4 }),
+    lastAttack: () => makeArmor(10, 'unica', 'Véu das Mil Pétalas', { agi: 8, str: 4 }, 'veu'),
     intro: 'Bela, gentil e mortal. A primeira chefe com cinco barras de HP. Cristais não funcionam aqui.',
   },
   soberano: {

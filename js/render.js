@@ -12,6 +12,15 @@ function render() {
   R3.frame(G.dt);
   g.clearRect(0, 0, W, H);
   if (!R3.ok) { g.fillStyle = '#0b0a1a'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.font = `600 16px ${FONT_B}`; g.textAlign = 'center'; g.fillText('Seu navegador não suporta WebGL, necessário para o mundo 3D.', W / 2, H / 2); }
+  if (G.photo) {
+    g.fillStyle = 'rgba(0,0,0,.85)'; g.fillRect(0, 0, W, H * 0.07); g.fillRect(0, H * 0.93, W, H * 0.07);
+    g.font = `700 22px ${FONT_T}`; g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText(P.name, 28, H * 0.93 - 40);
+    g.font = `500 13px ${FONT_B}`; g.fillStyle = '#cfe6ff'; const a = armor(), w = weapon();
+    g.fillText(`Nível ${P.level} · ${a ? a.name : 'sem roupa'}${w ? ' · ' + w.name : ''}${dualActive() ? ' + ' + offhand().name : ''}`, 28, H * 0.93 - 18);
+    g.textAlign = 'right'; g.fillStyle = 'rgba(232,246,255,.75)'; g.fillText('Modo foto · mouse ou ← → giram · F volta ao jogo', W - 28, H * 0.93 - 18);
+    if (G.fade > 0) { g.fillStyle = `rgba(4,6,12,${G.fade})`; g.fillRect(0, 0, W, H); }
+    return;
+  }
   const P2 = (x, y, h) => R3.project(x, y, h);
   // cursores, nomes e barras
   for (const n of S.map.npcs) if (!n.object) { const p = dist(n, pl) < 520 && P2(n.x, n.y, headY(n)); if (p) drawCursor(g, p.x, p.y, '#ffd84a', n.name, null, dist(n, pl) < 160 ? n.role : null); }

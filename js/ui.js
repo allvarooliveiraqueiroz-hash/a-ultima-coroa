@@ -1,6 +1,19 @@
 // A Última Coroa — interface HTML (menus, diálogos, lojas, criação) e laço principal
 'use strict';
 
+const LOOK_PAL = {
+  hair: ['#2a2228', '#141418', '#6a4a2a', '#d8c08a', '#b84a2a', '#e8e8f0', '#4a5a8a', '#3a7a5a', '#c86aa0'],
+  coat: ['#2a3a5a', '#18171d', '#7a2a2a', '#2a5a3a', '#e8e4dc', '#5a3a7a', '#3a5a7a', '#8a6a3a', '#a8a8b8'],
+  trim: ['#c8a040', '#c0c8d8', '#d84a4a', '#4ab8e8', '#5ad88a', '#1a1a1a'],
+  eyes: ['#3a6ad0', '#2a2a30', '#6a4a2a', '#3a9a5a', '#c83a3a', '#9a5ad8', '#d8a83a'],
+};
+function lookEditor(L) {
+  const sw = (k, label) => `<div><div class="lbl">${label}</div><div class="swatches">${LOOK_PAL[k].map((h) => `<button class="sw ${L[k] === h ? 'on' : ''}" style="background:${h}" data-act="look" data-k="${k}" data-v="${h}" aria-label="${label} ${h}"></button>`).join('')}</div></div>`;
+  return `<div class="lbl">Penteado</div><div class="chips">${Object.entries(HAIR_STYLES).map(([k, n]) => `<button class="${L.hairStyle === k ? 'on' : ''}" data-act="look" data-k="hairStyle" data-v="${k}">${n}</button>`).join('')}</div>
+    <div class="row2">${sw('hair', 'Cabelo')}${sw('eyes', 'Olhos')}</div>
+    <div class="row2">${sw('coat', 'Cor da roupa')}${sw('trim', 'Detalhes')}</div>`;
+}
+
 const UI = {
   el: null, handlers: {}, renderFn: null, dlg: null,
   init() { this.el = document.getElementById('ui'); this.el.addEventListener('click', (e) => this.onClick(e)); this.el.addEventListener('input', (e) => this.onInput(e)); },
@@ -9,14 +22,15 @@ const UI = {
     const fn = this.handlers[b.dataset.act]; if (fn) { Audio2.unlock(); Audio2.sfx('ui'); fn(b.dataset, b); }
   },
   onInput(e) { const fn = this.handlers['input:' + e.target.id]; if (fn) fn(e.target.value); },
-  open(renderFn, handlers, cls) {
+  open(renderFn, handlers, cls, pvSrc) {
+    this.pvSrc = pvSrc || null;
     this.renderFn = renderFn; this.handlers = handlers || {};
     if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
     this.handlers.close = this.handlers.close || (() => this.close());
     this.el.className = 'show ' + (cls || '');
     this.refresh(); G.paused = true; Input.down = {}; Input.pressed = {};
   },
-  refresh() { if (this.renderFn) { const sc = this.el.querySelector('.scrollbox'); const top = sc ? sc.scrollTop : 0; this.el.innerHTML = this.renderFn(); const sc2 = this.el.querySelector('.scrollbox'); if (sc2) sc2.scrollTop = top; } },
+  refresh() { if (this.renderFn) { const sc = this.el.querySelector('.scrollbox'); const top = sc ? sc.scrollTop : 0; this.el.innerHTML = this.renderFn(); const sc2 = this.el.querySelector('.scrollbox'); if (sc2) sc2.scrollTop = top; const pv = this.el.querySelector('#pvslot'); if (pv && this.pvSrc) Preview.attach(pv, this.pvSrc); } },
   close() { this.el.className = ''; this.el.innerHTML = ''; this.renderFn = null; this.handlers = {}; G.paused = false; Input.down = {}; Input.pressed = {}; if (this.afterClose) { const f = this.afterClose; this.afterClose = null; f(); } },
   isOpen() { return this.el.classList.contains('show'); },
 
@@ -80,8 +94,7 @@ const UI = {
 
   // ---------- Criação ----------
   create() {
-    const c = { name: '', weapon: 'espada', support: 'deteccao', hair: '#2a2228', coat: '#2a3a5a', hardcore: false };
-    const hairs = ['#2a2228', '#6a4a2a', '#d8c08a', '#b84a2a', '#e8e8f0', '#4a5a8a'], coats = ['#2a3a5a', '#1e1e24', '#7a2a2a', '#2a5a3a', '#e8e4dc', '#5a3a7a'];
+    const c = { name: '', weapon: 'espada', support: 'deteccao', hair: '#2a2228', coat: '#2a3a5a', hairStyle: 'espetado', eyes: '#3a6ad0', trim: '#c8a040', hardcore: false };
     const supports = ['deteccao', 'ocultacao', 'socorros', 'culinaria', 'ferraria', 'coleta'];
     const wDesc = { espada: 'Equilibrada. Estocada Vórtice é um golpe de longo alcance.', florete: 'Rápido e preciso. Estocadas com investida.', adaga: 'Muito rápida, alto crítico, alcance curto.', katana: 'Cortes amplos e fortes.', machado: 'Lento e devastador. Exige FOR.', lanca: 'O maior alcance. Dano de Perfuração.', maca: 'Impacto: quebra armaduras e atordoa.', punhos: 'Artes Marciais: golpes curtíssimos e velozes.' };
     this.open(() => `
@@ -89,10 +102,12 @@ const UI = {
         <h2>Criar personagem</h2>
         <p class="note">Aqui não existem classes. Você escolhe uma arma inicial e uma skill de suporte; o resto se forma pelo que você treinar. São 2 slots de skill no nível 1, mais um nos níveis 6, 12 e 20, e depois um a cada 10 níveis.</p>
         <div class="scrollbox">
-        <label class="field">Nome do avatar <input id="cname" maxlength="16" value="${esc(c.name)}" placeholder="Ex.: Corvo" autocomplete="off"></label>
-        <div class="row2">
-          <div><div class="lbl">Cabelo</div><div class="swatches">${hairs.map((h) => `<button class="sw ${c.hair === h ? 'on' : ''}" style="background:${h}" data-act="hair" data-v="${h}" aria-label="cor ${h}"></button>`).join('')}</div></div>
-          <div><div class="lbl">Casaco</div><div class="swatches">${coats.map((h) => `<button class="sw ${c.coat === h ? 'on' : ''}" style="background:${h}" data-act="coat" data-v="${h}" aria-label="cor ${h}"></button>`).join('')}</div></div>
+        <div class="look-grid">
+          <div class="pv" id="pvslot"></div>
+          <div>
+            <label class="field">Nome do avatar <input id="cname" maxlength="16" value="${esc(c.name)}" placeholder="Ex.: Corvo" autocomplete="off"></label>
+            ${lookEditor(c)}
+          </div>
         </div>
         <div class="lbl">Arma inicial</div>
         <div class="cards">${Object.keys(WEAPON_TYPES).map((k) => `<button class="card ${c.weapon === k ? 'on' : ''}" data-act="weapon" data-v="${k}"><b>${WEAPON_TYPES[k].name}</b><span class="tag">${DMG_TYPES[WEAPON_TYPES[k].dmg]}</span><small>${wDesc[k]}</small></button>`).join('')}</div>
@@ -107,28 +122,29 @@ const UI = {
         <div class="btns"><button class="primary" data-act="go">Mergulhar na Coroa</button><button data-act="back">Voltar</button></div>
       </div>`, {
       'input:cname': (v) => { c.name = v; },
-      hair: (d) => { c.hair = d.v; this.refresh(); }, coat: (d) => { c.coat = d.v; this.refresh(); },
+      look: (d) => { c[d.k] = d.v; this.refresh(); },
       weapon: (d) => { c.weapon = d.v; this.refresh(); }, support: (d) => { c.support = d.v; this.refresh(); },
       mode: (d) => { c.hardcore = d.v === '1'; this.refresh(); },
       back: () => this.title(),
       go: () => {
         const name = (c.name || '').trim() || 'Viajante';
-        newCharacter({ name, weapon: c.weapon, support: c.support, hardcore: c.hardcore, look: { hair: c.hair, coat: c.coat } });
+        newCharacter({ name, weapon: c.weapon, support: c.support, hardcore: c.hardcore, look: { hair: c.hair, coat: c.coat, hairStyle: c.hairStyle, eyes: c.eyes, trim: c.trim } });
         G.cache = {}; this.close(); startWorld(true);
       },
-    }, 'full dim');
+    }, 'full dim', () => ({ look: c, style: 'gibao', weapon: c.weapon, dual: false }));
   },
 
   // ---------- Menu principal ----------
   menu(tab) {
     tab = tab || 'status';
-    const tabs = [['status', 'Status'], ['skills', 'Skills'], ['itens', 'Itens'], ['missoes', 'Missões'], ['sistema', 'Sistema']];
+    const tabs = [['status', 'Status'], ['visual', 'Aparência'], ['skills', 'Skills'], ['itens', 'Itens'], ['missoes', 'Missões'], ['sistema', 'Sistema']];
     const H = {
       tab: (d) => { tab = d.v; this.refresh(); },
       str: () => { if (P.statPts > 0) { P.statPts--; P.str++; this.refresh(); } },
       agi: () => { if (P.statPts > 0) { P.statPts--; P.agi++; this.refresh(); } },
       add: (d) => { if (P.slots.length < slotsForLevel(P.level)) { P.slots.push(d.v); P.prof[d.v] = P.prof[d.v] || 0; this.refresh(); } },
       rem: (d) => { const id = d.v; this.confirm(`Remover ${SKILLS[id].name} do slot zera a proficiência dela (${Math.floor(prof(id))}/1000). Remover mesmo assim?`, () => { P.slots = P.slots.filter((s) => s !== id); P.prof[id] = 0; this.menu('skills'); }, () => this.menu('skills')); },
+      look: (d) => { P.look = heroLook(P.look); P.look[d.k] = d.v; this.refresh(); },
       equip2: (d) => { P.equip.mao2 = +d.v; this.refresh(); },
       equip: (d) => { const it = gearBy(+d.v); if (!it) return; if (it.kind === 'arma') { P.equip.arma = it.uid; if (P.equip.mao2 === it.uid) P.equip.mao2 = null; } if (it.kind === 'armadura') P.equip.armadura = it.uid; if (it.kind === 'acessorio') P.equip.acessorio = it.uid; this.refresh(); },
       unequip: (d) => { P.equip[d.v] = null; this.refresh(); },
@@ -141,12 +157,28 @@ const UI = {
     this.open(() => {
       let body = '';
       if (tab === 'status') body = this.statusTab();
+      if (tab === 'visual') body = this.visualTab();
       if (tab === 'skills') body = this.skillsTab();
       if (tab === 'itens') body = this.itemsTab();
       if (tab === 'missoes') body = this.questsTab();
       if (tab === 'sistema') body = `<div class="sec"><p>Modo: <b>${P.hardcore ? 'Coroa de Ferro (morte permanente)' : 'Padrão'}</b></p><div class="btns left"><button data-act="save">Salvar agora</button><button data-act="mute">${Audio2.muted ? 'Ligar som' : 'Desligar som'}</button><button data-act="help">Controles</button><button class="danger" data-act="quit">Voltar ao título</button></div><p class="note">O jogo salva automaticamente ao derrotar um chefe e ao descansar na estalagem. O salvamento fica só neste navegador.</p></div>`;
       return `<div class="panel menu"><div class="tabs">${tabs.map(([k, n]) => `<button class="${k === tab ? 'on' : ''}" data-act="tab" data-v="${k}">${n}</button>`).join('')}<button class="x" data-act="close" aria-label="Fechar">×</button></div><div class="scrollbox">${body}</div></div>`;
-    }, H);
+    }, H, '', () => playerHeroParams());
+  },
+  visualTab() {
+    const L = heroLook(P.look), a = armor();
+    const outfits = P.gear.filter((it) => it.kind === 'armadura');
+    return `<div class="look-grid">
+      <div><div class="pv" id="pvslot"></div><p class="muted center">Arraste para girar</p></div>
+      <div>
+        <div class="sec"><h3>Roupa</h3>
+          <p class="muted">Equipada: <b style="color:${a ? RARITY_COLOR[a.rarity] : '#cfd8e3'}">${a ? esc(a.name) : 'nenhuma'}</b>${a ? ` · ${OUTFITS[armorStyle(a)].name}` : ''}</p>
+          <div class="cards outfit">${outfits.map((it) => `<button class="card ${P.equip.armadura === it.uid ? 'on' : ''}" data-act="equip" data-v="${it.uid}"><b style="color:${RARITY_COLOR[it.rarity]}">${esc(it.name)}</b><span class="tag">${OUTFITS[armorStyle(it)].name}</span><small>DEF ${it.def}${it.bonus ? ' · ' + Object.entries(it.bonus).map(([k, v]) => `+${v} ${k === 'str' ? 'FOR' : 'AGI'}`).join(' ') : ''}</small></button>`).join('')}</div>
+          <p class="note">Cada roupa muda o visual: Gibão, Cota Leve, Sobretudo (casaco longo), Peitoral, Manto (com capa) e Véu. A loja de cada andar vende Cota Leve, Sobretudo e Peitoral.</p>
+        </div>
+        <div class="sec"><h3>Visual</h3>${lookEditor(L)}<p class="note">Trocar o visual é grátis. A cor principal tinge a roupa equipada.</p></div>
+      </div>
+    </div>`;
   },
   statusTab() {
     const d = derived(), w = weapon();
@@ -189,7 +221,7 @@ const UI = {
       const isOff = P.equip.mao2 === it.uid;
       let info = '';
       if (it.kind === 'arma') info = `${WEAPON_TYPES[it.type].item} · ATQ ${it.atk} · Dur ${Math.round(it.dur)}/${it.maxDur} · FOR ${it.req} · +${it.plus} (${it.tries || 0}/${it.maxPlus} tentativas)`;
-      if (it.kind === 'armadura') info = `DEF ${it.def} · Dur ${Math.round(it.dur)}/${it.maxDur}`;
+      if (it.kind === 'armadura') info = `${OUTFITS[armorStyle(it)].name} · DEF ${it.def} · Dur ${Math.round(it.dur)}/${it.maxDur}`;
       if (it.bonus) info += ' · ' + Object.entries(it.bonus).map(([k, v]) => `+${v} ${k === 'str' ? 'FOR' : 'AGI'}`).join(' ');
       const offBtn = P.unlocked.gemeas && it.kind === 'arma' && it.type === 'espada' && !eq ? (isOff ? '<button class="ghost" data-act="unequip" data-v="mao2">Tirar da mão esquerda</button>' : `<button data-act="equip2" data-v="${it.uid}">Mão esquerda</button>`) : '';
       return `<div class="item"><div><b style="color:${RARITY_COLOR[it.rarity]}">${esc(it.name)}</b> <span class="tag">${RARITY[it.rarity]}</span>${isOff ? ' <span class="tag">Mão esquerda</span>' : ''}<small>${info}</small></div>${eq ? `<button class="ghost" data-act="unequip" data-v="${it.kind}">Remover</button>` : `<button data-act="equip" data-v="${it.uid}">Equipar</button>`}${offBtn}</div>`;
@@ -209,7 +241,7 @@ const UI = {
 
   help(back) {
     this.open(() => `<div class="panel"><h2>Controles</h2><div class="scrollbox"><table class="keys">
-      ${[['W A S D', 'Mover (relativo à câmera)'], ['Mouse (clique na tela para prender)', 'Girar a câmera em 3ª pessoa'], ['← → / roda do mouse', 'Girar câmera / aproximar e afastar'], ['J / clique esquerdo', 'Golpe livre (fraco)'], ['1 a 9 (segurar)', 'Golpes de espada: pré-movimento, execução assistida, pós-movimento'], ['K / clique direito', 'Aparar. No momento exato, é um Aparo Perfeito: anula o golpe e atordoa'], ['Espaço', 'Rolar (invulnerável por um instante)'], ['Q', 'Switch: Bóris assume o chefe, cancela seu pós-movimento e zera a adaptação do chefe'], ['T', 'Travar a mira no inimigo mais próximo'], ['G', 'Arremessar faca (requer Arremesso de Lâmina)'], ['Z / X / C', 'Poção / Cristal de Cura / Cristal de Teleporte'], ['E', 'Interagir, falar, abrir baú, coletar'], ['Tab / I', 'Menu: status, skills, itens, missões'], ['Esc', 'Fechar janelas']].map(([k, v]) => `<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('')}
+      ${[['W A S D', 'Mover (relativo à câmera)'], ['Mouse (clique na tela para prender)', 'Girar a câmera em 3ª pessoa'], ['← → / roda do mouse', 'Girar câmera / aproximar e afastar'], ['J / clique esquerdo', 'Golpe livre (fraco)'], ['1 a 9 (segurar)', 'Golpes de espada: pré-movimento, execução assistida, pós-movimento'], ['K / clique direito', 'Aparar. No momento exato, é um Aparo Perfeito: anula o golpe e atordoa'], ['Espaço', 'Rolar (invulnerável por um instante)'], ['Q', 'Switch: Bóris assume o chefe, cancela seu pós-movimento e zera a adaptação do chefe'], ['T', 'Travar a mira no inimigo mais próximo'], ['G', 'Arremessar faca (requer Arremesso de Lâmina)'], ['Z / X / C', 'Poção / Cristal de Cura / Cristal de Teleporte'], ['E', 'Interagir, falar, abrir baú, coletar'], ['F', 'Modo foto: câmera de frente para o personagem, sem HUD'], ['Tab / I', 'Menu: status, aparência, skills, itens, missões'], ['Esc', 'Fechar janelas']].map(([k, v]) => `<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('')}
       </table>
       <h3>Como ler o perigo</h3><p><span class="chip red"></span> Vermelho: golpe aparável, pode aparar ou rolar. <span class="chip purple"></span> Roxo: não aparável, saia da área. <span class="chip gold"></span> Dourado: Golpe Julgador, apare para quebrar a barreira.</p>
       <h3>Cursores</h3><p>Verde: jogador ou aliado. Amarelo: NPC. Vermelho: monstro. Laranja: criminoso (atacar um laranja não muda sua cor).</p>
@@ -315,7 +347,7 @@ const UI = {
     const stock = () => {
       const s = ['pocao', 'cristal', 'antidoto', 'teleporte', 'faca', 'amolar'].map((k) => ({ k, name: ITEMS[k].name + (k === 'faca' ? ' (×10)' : ''), price: Math.round(ITEMS[k].price * (k === 'faca' ? 10 : 1) * (1 + (f - 1) * 0.15)), desc: ITEMS[k].desc }));
       for (const t of Object.keys(WEAPON_TYPES)) s.push({ gear: () => makeWeapon(t, f, 'loja'), name: WEAPON_TYPES[t].item + ' ' + TIER_PREFIX[f], price: gearValue({ kind: 'arma', tier: f, rarity: 'loja' }), desc: `ATQ ${Math.round(WEAPON_TYPES[t].mult * 14 * Math.pow(1.36, f - 1))} · FOR ${Math.max(0, Math.round((f - 1) * 5.5 * WEAPON_TYPES[t].wt))}` });
-      s.push({ gear: () => makeArmor(f, 'loja'), name: 'Cota Leve ' + TIER_PREFIX[f], price: gearValue({ kind: 'armadura', tier: f, rarity: 'loja' }), desc: `DEF ${Math.round(6 * Math.pow(1.36, f - 1))}` });
+      for (const st2 of ['cota', 'sobretudo', 'placas']) { const sample = makeArmor(f, 'loja', null, null, st2); ITEM_UID--; s.push({ gear: () => makeArmor(f, 'loja', null, null, st2), name: sample.name, price: Math.round(gearValue({ kind: 'armadura', tier: f, rarity: 'loja' }) * (st2 === 'placas' ? 1.2 : 1)), desc: `DEF ${sample.def}${sample.bonus ? ' · +' + sample.bonus.agi + ' AGI' : ''} · ${OUTFITS[st2].desc}` }); }
       s.push({ gear: () => makeAccessory(f, 'str'), name: 'Anel da Força T' + f, price: gearValue({ kind: 'acessorio', tier: f, rarity: 'loja' }), desc: `+${1 + Math.floor(f * 1.2)} FOR` });
       s.push({ gear: () => makeAccessory(f, 'agi'), name: 'Anel do Vento T' + f, price: gearValue({ kind: 'acessorio', tier: f, rarity: 'loja' }), desc: `+${1 + Math.floor(f * 1.2)} AGI` });
       return s;
@@ -448,6 +480,7 @@ function frame(ts) {
   } else if (G.running && S) {
     if (Input.hit('tab', 'i', 'escape')) UI.menu();
     else if (Input.hit('h')) UI.help();
+    else if (Input.hit('f')) { G.photo = !G.photo; if (G.photo) G.photoYaw = 0; }
   }
   if (G.callout) G.callout.t -= dt;
   if (G.hitstop > 0) G.hitstop -= dt;

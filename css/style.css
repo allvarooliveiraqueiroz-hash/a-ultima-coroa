@@ -120,3 +120,15 @@ li { margin: 2px 0; }
   h2 { font-size: 20px; }
   .item { flex-wrap: wrap; }
 }
+
+/* aparência e prévia 3D */
+.look-grid { display: grid; grid-template-columns: 250px 1fr; gap: 18px; align-items: start; }
+@media (max-width: 640px) { .look-grid { grid-template-columns: 1fr; } .pv { margin: 0 auto; } }
+.pv { width: 250px; height: 330px; border-radius: 14px; overflow: hidden; border: 1px solid rgba(170, 220, 255, .3); background: radial-gradient(ellipse at 50% 35%, rgba(90, 140, 210, .35), rgba(10, 18, 34, .85) 70%); }
+.pvcanvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.pvcanvas:active { cursor: grabbing; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.chips button { min-height: 36px; padding: 6px 14px; }
+.chips button.on { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 0 2px rgba(255, 217, 138, .25); }
+.center { text-align: center; }
+.cards.outfit { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
