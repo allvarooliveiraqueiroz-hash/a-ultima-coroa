@@ -21,3 +21,7 @@ Isso junta `config.js` e `src/` e cria o `index.html`.
 - `assets/`, `vendor/`: arquivos de apoio
 - `evidence/`: capturas de tela de cada versão
 - `brief.md`: resumo do jogo e histórico das versões
+
+## Novo: A Última Coroa — Lendas
+
+Jogo novo feito do zero, com arte vetorial anime (sem pixel). Está na pasta [`lendas/`](lendas/): abra `lendas/index.html` no navegador. Veja `lendas/brief.md`.
