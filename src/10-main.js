@@ -26,8 +26,8 @@ function drawFigures() {
   UNIQ.forEach((u, i) => items.push([u.n, npcLook('ally_u' + i, i, Object.assign({}, u.look))]));
   for (const k in EK) items.push([EK[k].n, npcLook(k, EK[k].king !== undefined && KING[EK[k].king] ? EK[k].king : 2)]);
   const cols = Math.max(4, Math.floor(cv.width / (130 * DPR))), cw = cv.width / cols, ch = 120 * DPR, sc = 3 * DPR;
-  ctx.imageSmoothingEnabled = false; ctx.textAlign = 'center'; ctx.font = `${10 * DPR}px 'Press Start 2P', monospace`;
-  items.forEach(([n, L], i) => { const x = (i % cols) * cw + cw / 2, y = Math.floor(i / cols) * ch + 16 * DPR; const s = sprite(L, L.sp ? 2 : 0, 'i', 0); const k = s.width > 30 ? sc * 0.66 : sc; ctx.drawImage(s, x - s.width * k / 2, y + 70 * DPR - s.height * k, s.width * k, s.height * k); ctx.fillStyle = '#f4ead8'; wrapText(n, x, y + 86 * DPR, cw - 8, 12 * DPR); });
+  ctx.imageSmoothingEnabled = false; ctx.textAlign = 'center'; ctx.font = `${10 * DPR}px Georgia, 'Times New Roman', serif`;
+  items.forEach(([n, L], i) => { const x = (i % cols) * cw + cw / 2, y = Math.floor(i / cols) * ch + 16 * DPR; const s = vecSprite(L, L.sp ? 2 : 0, Math.round(cw * 0.8), Math.round(80 * DPR)); ctx.drawImage(s, x - s.width / 2, y - 6 * DPR); ctx.fillStyle = '#f4ead8'; wrapText(n, x, y + 86 * DPR, cw - 8, 12 * DPR); });
 }
 function wrapText(s, x, y, w, lh) { const words = s.split(' '); let line = ''; for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (ctx.measureText(t).width > w && line) { ctx.fillText(line, x, y); line = wd; y += lh; } else line = t; } ctx.fillText(line, x, y); }
 // ---------- laço ----------

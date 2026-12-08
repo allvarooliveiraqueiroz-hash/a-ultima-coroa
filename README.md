@@ -1,6 +1,9 @@
 # A Última Coroa: O Trono de Cinzas
 
-Jogo de mundo aberto em pixel art 16 bits que roda no navegador. Sete casas, classes, heróis no estilo Assino Guerreiro, um animal de cada casa como companheiro, heroína da história, Arena das Eras, guarda-roupa de figurinos e a guerra pela última coroa.
+Jogo de mundo aberto que roda no navegador, agora com arte vetorial estilo anime (cel-shading), a mesma do Lendas. Sete casas, classes, heróis no estilo Assino Guerreiro, um animal de cada casa como companheiro, heroína da história, Arena das Eras, guarda-roupa de figurinos e a guerra pela última coroa.
+
+## Novo na v11
+O jogo inteiro (mundo aberto, conquista das cidades, missões, história em 9 capítulos, heroína, animais, exército, Maré Cinzenta, Cidadela, Arena das Eras, guarda-roupa, mapa e teclas configuráveis) foi redesenhado na arte vetorial do Lendas. A versão antiga em pixel art continua no histórico do Git (commit `418e394`, v10).
 
 ## Como jogar
 Abra o arquivo `index.html` no navegador (Chrome, Edge, Safari). Funciona sem internet.

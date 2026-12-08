@@ -22,7 +22,7 @@ const FIGKEY = 'ultima_coroa_figurinos';
 function figSaved() { try { return JSON.parse(lsGet(FIGKEY) || '[]'); } catch (e) { return []; } }
 /** Look de prévia para o alvo (S usa kingdom/cls, NG usa k/c). */
 function wardLook(T) { return playerLook({ k: T.kingdom != null ? T.kingdom : T.k, c: T.cls || T.c, skin: T.skin, hair: T.hair, hairS: T.hairS, rank: T.rank || 0, it: T.eq && T.eq.arma, fem: T.fem, scarf: T.scarf, ninja: T.ninja, outfit: T.outfit }); }
-function drawFig(cn, L, dir, sc) { const g = cn.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, cn.width, cn.height); const s = rimShade(genChibi(L, dir, 'i', 0)); const fit = Math.max(1, Math.floor(Math.min(cn.width / s.width, cn.height / s.height))), k = sc ? Math.min(sc, fit) : fit; g.drawImage(s, Math.round((cn.width - s.width * k) / 2), Math.round((cn.height - s.height * k) / 2), s.width * k, s.height * k); }
+function drawFig(cn, L, dir, sc) { fitVec(cn, L, dir); }
 /** Abre o guarda-roupa num modal. onDone é chamado a cada troca (para atualizar o herói no mundo). */
 function openWardrobe(T, onDone) {
   T.outfit = T.outfit || {};

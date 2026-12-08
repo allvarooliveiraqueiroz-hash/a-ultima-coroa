@@ -237,15 +237,19 @@ function cloudTex() {
 }
 const GRADE = { 0: ['#b8d8ff', 0.22], 1: ['#ffe2a0', 0.16], 2: ['#ff8a5a', 0.2], 3: ['#ffd890', 0.2], 4: ['#7ad8b0', 0.22], 5: ['#c070e0', 0.26], 6: ['#e0c090', 0.18], 9: ['#b0a0d8', 0.22] };
 function regionOf(x, y) { if (!G || G.map.kind !== 'world') return G && G.map.rgn != null ? G.map.rgn : 1; return G.map.region[clamp(Math.floor(y / TS), 0, WH - 1) * WW + clamp(Math.floor(x / TS), 0, WW - 1)]; }
+let AMBB = null;
+function ambBuf() { if (!AMBB) AMBB = document.createElement('canvas'); const w = Math.ceil(LW / 2), h = Math.ceil(LH / 2); if (AMBB.width !== w || AMBB.height !== h) { AMBB.width = w; AMBB.height = h; } return AMBB; }
 function drawAmbient(cx, cy) {
   const m = G.map; if (m.kind !== 'world' && !m.outdoor) return;
   const day = 1 - Math.min(1, darkness() * 1.4); const rg = P ? regionOf(P.x, P.y) : 1;
-  // sombras de nuvens passando
+  // sombras de nuvens + tom filtrado por folhas: juntos num buffer de meia resolução, aplicados num só passe 'multiply'
   if (day > 0.05) {
-    const c = cloudTex(), ox = ((-(cx * 0.9) - animT * 7) % 256 + 256) % 256, oy = ((-(cy * 0.9) - animT * 3) % 256 + 256) % 256;
-    lc.save(); lc.globalCompositeOperation = 'multiply'; lc.globalAlpha = 0.55 * day;
-    for (let y = oy - 256; y < LH; y += 256) for (let x = ox - 256; x < LW; x += 256) lc.drawImage(c, Math.round(x), Math.round(y));
-    lc.restore();
+    const B = ambBuf(), g = B.getContext('2d'), c = cloudTex(), ox = ((-(cx * 0.9) - animT * 7) % 256 + 256) % 256, oy = ((-(cy * 0.9) - animT * 3) % 256 + 256) % 256;
+    const tcol = rg === 0 ? '#dfe6f2' : rg === 2 || rg === OC ? '#e6d8d8' : rg === 5 ? '#d8c8e8' : rg === 6 ? '#e6e0d6' : '#d6e6dc';
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = mix('#ffffff', tcol, Math.min(1, day * (rg === 4 ? 0.75 : 0.5))); g.fillRect(0, 0, B.width, B.height);
+    g.setTransform(B.width / LW, 0, 0, B.height / LH, 0, 0); g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.55 * day; g.imageSmoothingEnabled = true;
+    for (let y = oy - 256; y < LH; y += 256) for (let x = ox - 256; x < LW; x += 256) g.drawImage(c, x, y);
+    lc.save(); lc.globalCompositeOperation = 'multiply'; lc.drawImage(B, 0, 0, LW, LH); lc.restore();
   }
   // raios de sol diagonais
   if (day > 0.2 && rg !== 2 && rg !== OC && rg !== 5) {
@@ -257,8 +261,6 @@ function drawAmbient(cx, cy) {
     }
     lc.restore();
   }
-  // tom mais profundo, como luz filtrada por folhas
-  if (day > 0.05) { lc.save(); lc.globalCompositeOperation = 'multiply'; lc.globalAlpha = day * (rg === 4 ? 0.75 : 0.5); lc.fillStyle = rg === 0 ? '#dfe6f2' : rg === 2 || rg === OC ? '#e6d8d8' : rg === 5 ? '#d8c8e8' : rg === 6 ? '#e6e0d6' : '#d6e6dc'; lc.fillRect(0, 0, LW, LH); lc.restore(); }
   // gradação de cor por região
   const gc = GRADE[rg]; if (gc) { lc.save(); lc.globalCompositeOperation = 'soft-light'; lc.globalAlpha = gc[1] * (0.4 + day * 0.6); lc.fillStyle = gc[0]; lc.fillRect(0, 0, LW, LH); lc.restore(); }
 }

@@ -28,17 +28,16 @@ const events = [];
 
 // ---------------- tela ----------------
 const cv = $('c'), ctx = cv.getContext('2d');
-const lo = document.createElement('canvas'), lc = lo.getContext('2d');
+const lc = ctx; // o mundo é desenhado direto na tela, em vetor, com escala PS*DPR
 const dk = document.createElement('canvas'), dc = dk.getContext('2d');
 let W = 0, H = 0, DPR = 1, PS = 3, LW = 100, LH = 100;
 function resize() {
-  DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  DPR = Math.min(devicePixelRatio || 1, ('ontouchstart' in window) ? 1.6 : 2); W = innerWidth; H = innerHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
-  PS = clamp(Math.round(Math.min(W, H * 1.15) / 270), 2, 6);
-  LW = Math.ceil(W / PS); LH = Math.ceil(H / PS);
-  lo.width = LW; lo.height = LH; dk.width = LW; dk.height = LH;
-  lc.imageSmoothingEnabled = false;
+  PS = clamp(Math.min(W, H * 1.15) / 270, 2, 6);
+  LW = W / PS; LH = H / PS;
+  dk.width = Math.ceil(LW); dk.height = Math.ceil(LH);
 }
 addEventListener('resize', resize); resize();
 

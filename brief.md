@@ -1,6 +1,6 @@
 # A Última Coroa: O Trono de Cinzas — brief
 
-**Uma frase:** RPG de ação em pixel art em mundo aberto, onde você parte de plebeu, conquista 15 cidades de 5 casas rivais e derrota o Rei Cinzento para se tornar o último rei.
+**Uma frase:** RPG de ação em mundo aberto com arte vetorial estilo anime (cel-shading), onde você parte de plebeu, conquista 15 cidades de 5 casas rivais e derrota o Rei Cinzento para se tornar o último rei.
 
 - **Jogador:** um herói (Guerreiro, Arqueiro, Mago, Assassino ou Paladino) com 4 habilidades de rank 1–5 e 3 talentos; companheiro lobo após a missão do lobo.
 - **Loop:** explorar o mundo (6 regiões, névoa de guerra) → acampamentos, cavernas, ruínas, santuários → missões (patrulha, defesa, ataque, infiltração, trono) → conquistar cidades, recrutar exército, melhorar o reino → resistir à coalizão e à Maré Cinzenta → Cidadela.
@@ -56,3 +56,11 @@
 - Mantém a roupa de cada classe (guerreiro da foto, arqueiro verde, mago azul, assassino encapuzado, paladino branco e dourado), heroína com cílios e blush, soldados/reis/NPCs também em chibi.
 - Retrato do HUD recortado para o rosto chibi.
 - Testado: campanhas completas (guerreiro casa 1, mago casa 5) vencidas sem erros.
+
+## v11 — Lendas: o jogo inteiro em arte vetorial
+- Tudo do jogo original foi mantido (mundo aberto, 21 cidades e conquista, missões de patrulha, defesa, ataque, infiltração, perseguição, fuga e trono, 9 capítulos, heroína, animais de cada casa, exército e melhorias do reino, coalizão, Maré Cinzenta, Cidadela, Arena das Eras, dificuldades, 4 habilidades com rank 1–5 e talentos, efeitos, elites, chefes de 3 fases, guarda-roupa, teclas configuráveis, mapa com zoom e minimapa).
+- A arte passou a ser a do "A Última Coroa: Lendas": personagens, feras, árvores, casas, castelos com o brasão da casa dona, estandartes, baús, santuários, tochas e fogueiras com chama animada, todos desenhados em vetor com contorno e sombra cel.
+- O chão é pintado em blocos vetoriais: bordas orgânicas entre terrenos, tufos de grama, flores, pedras do calçamento, tábuas, espuma na costa, brilho correndo na água e lava pulsando; paredes e montanhas com face em 3/4.
+- Câmera suave (sem tremor de pixel); a escala da tela não é mais inteira.
+- Interface no estilo Lendas: fonte serifada do sistema, botões e caixas arredondados; retratos, cartões de classe e o guarda-roupa usam as figuras vetoriais.
+- Funciona offline (as fontes do Google foram removidas).

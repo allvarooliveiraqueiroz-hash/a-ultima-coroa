@@ -182,36 +182,24 @@ function buildMini(m) {
 
 // ---------- render de mapa ----------
 let animT = 0;
-function drawTiles(m, cx, cy) {
-  const x0 = Math.max(0, Math.floor(cx / TS)), y0 = Math.max(0, Math.floor(cy / TS)), x1 = Math.min(m.w - 1, Math.floor((cx + LW) / TS)), y1 = Math.min(m.h - 1, Math.floor((cy + LH) / TS) + 1);
-  const fr = Math.floor(animT * 3) % ATLAS_F;
-  if (m.kind === 'world') { lc.fillStyle = TILEPAL[T.DEEP][0]; lc.fillRect(0, 0, LW, LH); }
-  else { lc.fillStyle = '#0c0810'; lc.fillRect(0, 0, LW, LH); }
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const t = m.t[y * m.w + x], v = ((x * 73856093) ^ (y * 19349663)) & 3, anim = t === T.WATER || t === T.DEEP || t === T.LAVA;
-    const sx = x * TS - cx, sy = y * TS - cy;
-    lc.drawImage(atlas, (v * ATLAS_F + (anim ? (fr + x + y) % ATLAS_F : 0)) * TS, t * TS, TS, TS, sx, sy, TS, TS);
-    // bordas suaves: margem clara na água e espuma
-    if (t === T.WATER || t === T.DEEP) {
-      const up = m.get(x, y - 1), lf = m.get(x - 1, y), rt = m.get(x + 1, y), dn = m.get(x, y + 1), land = q => q !== T.WATER && q !== T.DEEP && q !== T.BRIDGE;
-      lc.fillStyle = 'rgba(255,255,255,.55)';
-      if (land(up)) { lc.fillRect(sx, sy, TS, 1); lc.fillStyle = 'rgba(0,0,0,.22)'; lc.fillRect(sx, sy + 1, TS, 2); lc.fillStyle = 'rgba(255,255,255,.55)'; }
-      if (land(lf)) lc.fillRect(sx, sy, 1, TS); if (land(rt)) lc.fillRect(sx + TS - 1, sy, 1, TS); if (land(dn) && (fr + x) % 2) lc.fillRect(sx + 2, sy + TS - 1, TS - 4, 1);
-      if (t === T.DEEP && m.kind === 'world') { if (m.get(x, y - 1) === T.WATER || m.get(x - 1, y) === T.WATER) { lc.fillStyle = 'rgba(80,140,210,.25)'; lc.fillRect(sx, sy, TS, TS); } }
-    } else if (t === T.LAVA) { lc.fillStyle = 'rgba(255,220,120,.25)'; if (m.get(x, y - 1) !== T.LAVA) lc.fillRect(sx, sy, TS, 2); }
-    else if (SOLIDT[t]) { const dn = m.get(x, y + 1); if (!SOLIDT[dn] && dn !== T.DEEP) drawFace(lc, t, sx, sy + TS - FACE_H + 2); }
-    else {
-      // transição: sombra sob paredes, mistura com tiles vizinhos diferentes
-      const up = m.get(x, y - 1); if (SOLIDT[up] && up !== T.DEEP) { lc.fillStyle = 'rgba(0,0,0,.25)'; lc.fillRect(sx, sy, TS, 3); }
-      if (m.kind === 'world') { const lf = m.get(x - 1, y); if (lf !== t && !SOLIDT[lf] && lf !== T.DEEP && lf !== T.WATER && lf > t) { lc.fillStyle = TILEPAL[lf][0]; for (let k = 0; k < 16; k += 2) lc.fillRect(sx, sy + k + ((x + k) & 1), 1 + ((k * 7 + y) % 3 === 0 ? 1 : 0), 1); } if (up !== t && !SOLIDT[up] && up !== T.DEEP && up !== T.WATER && up > t) { lc.fillStyle = TILEPAL[up][0]; for (let k = 0; k < 16; k += 2) lc.fillRect(sx + k + ((y + k) & 1), sy, 1, 1 + ((k * 5 + x) % 3 === 0 ? 1 : 0)); } }
-    }
-  }
-  drawTint(m, cx, cy);
+function drawTiles(m, cx, cy) { drawGround(m, cx, cy); }
+// objetos viram figuras vetoriais (cache por resolução); out recebe {y, s, x, yy, w, h, tree, decal}
+const PROP_MAP = { mush: 'mushroom', banner: 'kbanner' };
+const PROP_SC = { house: 0.5, castle: 0.85, tent: 0.42, well: 0.42, statue: 0.4, shrine: 0.42, cave: 0.45, ruin: 0.45, throne: 0.42, gate: 0.42, portal: 0.42, pillar: 0.42, grass: 0.38, flowers: 0.38, fern: 0.38, campfire: 0.4, torch: 0.42, kbanner: 0.42, flag: 0.42 };
+function propPush(out, kind, v, x, y, sc, cx, cy, extra) {
+  const res = resBucket(PS * DPR * sc), s = propSprite(kind, v, res), w = s.cn.width / s.res * sc, h = s.cn.height / s.res * sc;
+  out.push(Object.assign({ y, s, x: x - s.ax * sc - cx, yy: y - s.ay * sc - cy, w, h }, extra || {}));
 }
 function objDraw(o, cx, cy, out) {
-  if (o.type === 'castle') { const own = o.city >= 0 ? S.owners[o.city] : OC; const c = castleSprite(o.city >= 0 ? CITIES[o.city].cap : 1, own, o.city < 0 && S.tideKingDead); out.push({ y: o.y, img: c, x: Math.round(o.x - c.width / 2 - cx), yy: Math.round(o.y - c.height + 1 - cy) }); return; }
-  let tp = o.type; if (tp === 'chest' && o.open) tp = 'chestopen'; if (tp === 'shrine' && o.used) { const c = objSprite('shrine', 1); out.push({ y: o.y, img: c, x: Math.round(o.x - c.width / 2 - cx), yy: Math.round(o.y - c.height - cy) }); return; }
-  const c = objSprite(tp, o.v), tree = !!TREE_T[tp];
-  if (tree) { const sh = treeShadow(Math.round(c.width * 0.9)); out.push({ y: -1e9, img: sh, x: Math.round(o.x - sh.width / 2 + 3 - cx), yy: Math.round(o.y - sh.height / 2 - 1 - cy) }); }
-  out.push({ y: o.decal || DECOR_T[tp] === 1 && tp !== 'grass' && tp !== 'fern' ? -1e9 + 1 : o.y, img: c, x: Math.round(o.x - c.width / 2 - cx), yy: Math.round(o.y - c.height + 2 - cy), tree });
+  if (o.type === 'castle') { const own = o.city >= 0 ? S.owners[o.city] : OC, cap = o.city >= 0 ? CITIES[o.city].cap : 1, sc = PROP_SC.castle, res = resBucket(PS * DPR * sc), s = castleV(cap, own, o.city < 0 && S.tideKingDead, res);
+    out.push({ y: o.y, s, x: o.x - s.ax * sc - cx, yy: o.y - s.ay * sc - cy, w: s.cn.width / res * sc, h: s.cn.height / res * sc }); return; }
+  let tp = o.type, v = o.v || 0; if (tp === 'chest' && o.open) tp = 'chestopen'; if (tp === 'shrine') v = o.used ? 1 : 0;
+  if (tp === 'rock' && v === 2) { tp = 'snowrock'; v = 0; } if (tp === 'banner') v = o.v || 0;
+  const kind = PROP_MAP[tp] || tp, tree = !!TREE_T[tp], decal = o.decal || (DECOR_T[tp] === 1 && tp !== 'grass' && tp !== 'fern');
+  const sc = PROP_SC[kind] || PROP_K; propPush(out, kind, v, o.x, o.y, sc, cx, cy, { tree, decal: decal ? 1 : 0, y: decal ? -1e9 + o.y * 1e-6 : o.y, flame: kind === 'torch' ? [o.x - cx, o.y - cy - 84 * sc, 7] : kind === 'campfire' ? [o.x - cx, o.y - cy - 10 * sc, 12] : null });
 }
+
+function drawFlame(c, x, y, r) { const t = animT * 9 + x * 0.3, f = 1 + Math.sin(t) * 0.12 + Math.sin(t * 2.3) * 0.08;
+  c.save(); c.globalCompositeOperation = 'lighter'; glow(c, x, y - r * 0.4, r * 2.6, '#ffa040', 0.35); c.restore();
+  const tongue = (rr, col, hgt) => { c.fillStyle = col; c.beginPath(); c.moveTo(x - rr, y); c.quadraticCurveTo(x - rr * 1.1, y - hgt * 0.5, x + Math.sin(t) * rr * 0.4, y - hgt * f); c.quadraticCurveTo(x + rr * 1.1, y - hgt * 0.5, x + rr, y); c.quadraticCurveTo(x, y + rr * 0.6, x - rr, y); c.fill(); };
+  tongue(r * 0.62, '#e84a20', r * 1.9); tongue(r * 0.45, '#ffa030', r * 1.4); tongue(r * 0.25, '#fff0a0', r * 0.85); }

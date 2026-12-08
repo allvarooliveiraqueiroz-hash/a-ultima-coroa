@@ -227,11 +227,7 @@ function sigilTo(g, k, x, y, s, col) { g.fillStyle = col; SIGIL[k].forEach((r, j
 const BANC = {};
 function bannerCanvas(k, s) {
   const key = k + '_' + s; if (BANC[key]) return BANC[key];
-  const K = OWNC(k), [c, g] = mkCv(11 * s, 14 * s);
-  g.fillStyle = OUT; g.fillRect(0, 0, 11 * s, 12 * s); g.fillRect(s, 12 * s, 9 * s, s); g.fillRect(3 * s, 13 * s, 5 * s, s);
-  g.fillStyle = K.dark; g.fillRect(s, s, 9 * s, 10 * s); g.fillRect(2 * s, 11 * s, 7 * s, s); g.fillRect(4 * s, 12 * s, 3 * s, s);
-  g.fillStyle = K.color; g.fillRect(s, s, 9 * s, s);
-  sigilTo(g, k, 2 * s, 3 * s, s, K.color); BANC[key] = c; return c;
+  const [c, g] = mkCanvas(11 * s, 14 * s); g.lineJoin = 'round'; FLASH = 0; bannerCloth(g, k, 1.5, 1.5, 11 * s - 3, 14 * s - 3, 0); BANC[key] = c; return c;
 }
 
 // ---------------- tiles ----------------
@@ -373,4 +369,4 @@ function castleSprite(cap, k, ruined) {
   CASC[key] = outline(c); return CASC[key];
 }
 // fallback para sprite de humanoide grande na UI
-function portrait(L, sz) { const [c, g] = mkCv(sz, sz); const s = sprite(L, 0, 'i', 0); g.drawImage(s, Math.round((sz - s.width) / 2), Math.round((sz - s.height) / 2)); return c; }
+function portrait(L, sz) { return vecSprite(L, 0, sz, sz, { face: 1 }); }

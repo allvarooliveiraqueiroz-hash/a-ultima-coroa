@@ -95,7 +95,7 @@ function mapCastle(g, x, y, K, cap, threat) {
   if (cap) { g.fillStyle = '#ffd040'; g.fillRect(X + w / 2 - 2, Y + 2, 5, 1); g.fillRect(X + w / 2 - 2, Y + 1, 1, 1); g.fillRect(X + w / 2, Y + 1, 1, 1); g.fillRect(X + w / 2 + 2, Y + 1, 1, 1); }
 }
 function mapLabel(g, txt, x, y, size, col, plaque) {
-  g.font = `bold ${size}px 'Pixelify Sans', monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `bold ${size}px Georgia, 'Times New Roman', serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
   if (plaque) { const w = Math.ceil(g.measureText(txt).width) + 8, h = size + 4; g.fillStyle = 'rgba(30,20,14,.78)'; g.fillRect(Math.round(x - w / 2), Math.round(y - h / 2), w, h); g.fillStyle = plaque; g.fillRect(Math.round(x - w / 2), Math.round(y + h / 2) - 1, w, 1); }
   g.fillStyle = 'rgba(20,12,8,.9)'; g.fillText(txt, x + 1, y + 1); g.fillStyle = col; g.fillText(txt, x, y);
 }
@@ -151,7 +151,7 @@ function drawBigMap(c) {
   if (mapHover) { const x = X(mapHover.x), y = Y(mapHover.y), r = 14 + (blink ? 2 : 0); g.strokeStyle = '#ffe890'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); }
   if (V.z > 1) { g.fillStyle = 'rgba(20,12,8,.75)'; g.fillRect(16, H - 34, 92, 20); mapLabel(g, 'Zoom ' + V.z + 'x', 62, H - 24, 12, '#ffe890'); }
   // cartela do título + rosa dos ventos + moldura
-  g.font = `bold 18px 'Pixelify Sans', monospace`; const tw = Math.ceil(g.measureText('O Continente das Sete Coroas').width / 2) + 16;
+  g.font = `bold 18px Georgia, 'Times New Roman', serif`; const tw = Math.ceil(g.measureText('O Continente das Sete Coroas').width / 2) + 16;
   g.fillStyle = 'rgba(244,228,190,.94)'; g.fillRect(W / 2 - tw, 14, tw * 2, 30); g.strokeStyle = '#5a3e22'; g.lineWidth = 2; g.strokeRect(W / 2 - tw, 14, tw * 2, 30);
   g.fillStyle = '#5a3e22'; g.fillRect(W / 2 - tw - 8, 22, 8, 14); g.fillRect(W / 2 + tw, 22, 8, 14); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3a2414'; g.fillText('O Continente das Sete Coroas', W / 2, 30);
   mapCompass(g, W - 52, H - 56);
