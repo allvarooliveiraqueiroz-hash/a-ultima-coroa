@@ -8,7 +8,8 @@ LAYOUT: canvas em tela cheia; janelas centralizadas de até 760px, diálogo na b
 :root { color-scheme: dark; --ink: #e8f4ff; --muted: #9bb0c8; --glass: rgba(12, 24, 42, .9); --edge: rgba(170, 220, 255, .35); --gold: #ffd98a; --accent: #7ad0ff; --danger: #ff7a7a; }
 * { box-sizing: border-box; min-width: 0; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0a1a; color: var(--ink); font: 15px/1.5 "Barlow", "Segoe UI", system-ui, sans-serif; }
-canvas#game { display: block; position: fixed; inset: 0; cursor: crosshair; }
+canvas#world, canvas#game { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh; }
+canvas#game { cursor: crosshair; background: transparent; }
 #ui { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
 #ui.show { display: flex; background: rgba(4, 8, 16, .45); }
 #ui.show.dlgmode { background: transparent; align-items: flex-end; padding-bottom: 28px; }

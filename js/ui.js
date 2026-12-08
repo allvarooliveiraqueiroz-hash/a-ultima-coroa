@@ -11,6 +11,7 @@ const UI = {
   onInput(e) { const fn = this.handlers['input:' + e.target.id]; if (fn) fn(e.target.value); },
   open(renderFn, handlers, cls) {
     this.renderFn = renderFn; this.handlers = handlers || {};
+    if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
     this.handlers.close = this.handlers.close || (() => this.close());
     this.el.className = 'show ' + (cls || '');
     this.refresh(); G.paused = true; Input.down = {}; Input.pressed = {};
@@ -128,7 +129,8 @@ const UI = {
       agi: () => { if (P.statPts > 0) { P.statPts--; P.agi++; this.refresh(); } },
       add: (d) => { if (P.slots.length < slotsForLevel(P.level)) { P.slots.push(d.v); P.prof[d.v] = P.prof[d.v] || 0; this.refresh(); } },
       rem: (d) => { const id = d.v; this.confirm(`Remover ${SKILLS[id].name} do slot zera a proficiência dela (${Math.floor(prof(id))}/1000). Remover mesmo assim?`, () => { P.slots = P.slots.filter((s) => s !== id); P.prof[id] = 0; this.menu('skills'); }, () => this.menu('skills')); },
-      equip: (d) => { const it = gearBy(+d.v); if (!it) return; if (it.kind === 'arma') P.equip.arma = it.uid; if (it.kind === 'armadura') P.equip.armadura = it.uid; if (it.kind === 'acessorio') P.equip.acessorio = it.uid; this.refresh(); },
+      equip2: (d) => { P.equip.mao2 = +d.v; this.refresh(); },
+      equip: (d) => { const it = gearBy(+d.v); if (!it) return; if (it.kind === 'arma') { P.equip.arma = it.uid; if (P.equip.mao2 === it.uid) P.equip.mao2 = null; } if (it.kind === 'armadura') P.equip.armadura = it.uid; if (it.kind === 'acessorio') P.equip.acessorio = it.uid; this.refresh(); },
       unequip: (d) => { P.equip[d.v] = null; this.refresh(); },
       use: (d) => { if (useItem(d.v)) this.refresh(); else this.refresh(); },
       save: () => { if (S.kind === 'arena') { msg('Não dá para salvar durante uma luta de chefe.', '#f99'); return; } saveGame(); this.refresh(); },
@@ -176,6 +178,7 @@ const UI = {
       <div class="sec"><h3>Golpes de ${WEAPON_TYPES[wt].name}</h3>
       ${slotted(WEAPON_TYPES[wt].skill) ? '' : `<p class="warn">A skill ${SKILLS[WEAPON_TYPES[wt].skill].name} não está num slot: sem golpes com esta arma.</p>`}
       <div class="arts">${arts.map((a) => { const ok = availableArts().includes(a); return `<div class="art ${ok ? '' : 'off'}"><i style="background:${a.color}"></i><div><b>${a.name}</b><small>${a.hits.length} golpe(s) · pré ${a.pre}s · pós ${a.post}s · recarga ${a.cd}s · ${a.combo ? `composição secreta: ${a.req}+ e outra skill no slot` : `requer ${a.req}`}</small></div></div>`; }).join('')}</div>
+      ${P.unlocked.gemeas ? `<h3>Golpes das Lâminas Gêmeas</h3>${dualActive() ? '' : '<p class="warn">Para usar: coloque Lâminas Gêmeas num slot, equipe uma espada e outra espada na mão esquerda (Itens).</p>'}<div class="arts">${DUAL_ARTS.map((a) => `<div class="art ${dualActive() && prof('gemeas') >= a.req ? '' : 'off'}"><i style="background:${a.color}"></i><div><b>${a.name}</b><small>${a.hits.length} golpe(s) · pós ${a.post}s · recarga ${a.cd}s · requer Lâminas Gêmeas ${a.req}</small></div></div>`).join('')}</div>` : `<p class="muted">Dizem que um espadachim de reflexos raros pode receber do Arbítrio o direito de lutar com duas espadas. (Espada de Uma Mão 200 e 10 aparos perfeitos.)</p>`}
       <p class="note">Segure a tecla do golpe para fazer o pré-movimento (a arma brilha). Quando a postura completa, o sistema executa o golpe sozinho. Depois vem o pós-movimento, quando você fica imóvel e recebe +50% de dano.</p></div>
       <div class="sec"><h3>Skills disponíveis</h3>${avail.map((id) => `<div class="skill"><div><b>${SKILLS[id].name}</b> <span class="tag">${SKILL_CAT_NAME[SKILLS[id].cat]}</span><small>${SKILLS[id].desc}${P.prof[id] ? '' : ''}</small></div><button data-act="add" data-v="${id}" ${P.slots.length < max ? '' : 'disabled'}>Colocar</button></div>`).join('')}
       <p class="muted">Há skills Extra e Únicas que só aparecem quando certas condições são cumpridas.</p></div>`;
@@ -183,11 +186,13 @@ const UI = {
   itemsTab() {
     const gearRow = (it) => {
       const eq = P.equip.arma === it.uid || P.equip.armadura === it.uid || P.equip.acessorio === it.uid;
+      const isOff = P.equip.mao2 === it.uid;
       let info = '';
       if (it.kind === 'arma') info = `${WEAPON_TYPES[it.type].item} · ATQ ${it.atk} · Dur ${Math.round(it.dur)}/${it.maxDur} · FOR ${it.req} · +${it.plus} (${it.tries || 0}/${it.maxPlus} tentativas)`;
       if (it.kind === 'armadura') info = `DEF ${it.def} · Dur ${Math.round(it.dur)}/${it.maxDur}`;
       if (it.bonus) info += ' · ' + Object.entries(it.bonus).map(([k, v]) => `+${v} ${k === 'str' ? 'FOR' : 'AGI'}`).join(' ');
-      return `<div class="item"><div><b style="color:${RARITY_COLOR[it.rarity]}">${esc(it.name)}</b> <span class="tag">${RARITY[it.rarity]}</span><small>${info}</small></div>${eq ? `<button class="ghost" data-act="unequip" data-v="${it.kind}">Remover</button>` : `<button data-act="equip" data-v="${it.uid}">Equipar</button>`}</div>`;
+      const offBtn = P.unlocked.gemeas && it.kind === 'arma' && it.type === 'espada' && !eq ? (isOff ? '<button class="ghost" data-act="unequip" data-v="mao2">Tirar da mão esquerda</button>' : `<button data-act="equip2" data-v="${it.uid}">Mão esquerda</button>`) : '';
+      return `<div class="item"><div><b style="color:${RARITY_COLOR[it.rarity]}">${esc(it.name)}</b> <span class="tag">${RARITY[it.rarity]}</span>${isOff ? ' <span class="tag">Mão esquerda</span>' : ''}<small>${info}</small></div>${eq ? `<button class="ghost" data-act="unequip" data-v="${it.kind}">Remover</button>` : `<button data-act="equip" data-v="${it.uid}">Equipar</button>`}${offBtn}</div>`;
     };
     const cons = Object.keys(P.items).filter((k) => !ITEMS[k].mat);
     const mats = Object.keys(P.items).filter((k) => ITEMS[k].mat);
@@ -204,7 +209,7 @@ const UI = {
 
   help(back) {
     this.open(() => `<div class="panel"><h2>Controles</h2><div class="scrollbox"><table class="keys">
-      ${[['W A S D / setas', 'Mover'], ['Mouse', 'Mirar (ou a direção em que você anda)'], ['J / clique esquerdo', 'Golpe livre (fraco)'], ['1 a 7 (segurar)', 'Golpes de espada: pré-movimento, execução assistida, pós-movimento'], ['K / clique direito', 'Aparar. No momento exato, é um Aparo Perfeito: anula o golpe e atordoa'], ['Espaço', 'Rolar (invulnerável por um instante)'], ['Q', 'Switch: Bóris assume o chefe, cancela seu pós-movimento e zera a adaptação do chefe'], ['T', 'Travar a mira no inimigo mais próximo'], ['G', 'Arremessar faca (requer Arremesso de Lâmina)'], ['Z / X / C', 'Poção / Cristal de Cura / Cristal de Teleporte'], ['E', 'Interagir, falar, abrir baú, coletar'], ['Tab / I', 'Menu: status, skills, itens, missões'], ['Esc', 'Fechar janelas']].map(([k, v]) => `<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('')}
+      ${[['W A S D', 'Mover (relativo à câmera)'], ['Mouse (clique na tela para prender)', 'Girar a câmera em 3ª pessoa'], ['← → / roda do mouse', 'Girar câmera / aproximar e afastar'], ['J / clique esquerdo', 'Golpe livre (fraco)'], ['1 a 9 (segurar)', 'Golpes de espada: pré-movimento, execução assistida, pós-movimento'], ['K / clique direito', 'Aparar. No momento exato, é um Aparo Perfeito: anula o golpe e atordoa'], ['Espaço', 'Rolar (invulnerável por um instante)'], ['Q', 'Switch: Bóris assume o chefe, cancela seu pós-movimento e zera a adaptação do chefe'], ['T', 'Travar a mira no inimigo mais próximo'], ['G', 'Arremessar faca (requer Arremesso de Lâmina)'], ['Z / X / C', 'Poção / Cristal de Cura / Cristal de Teleporte'], ['E', 'Interagir, falar, abrir baú, coletar'], ['Tab / I', 'Menu: status, skills, itens, missões'], ['Esc', 'Fechar janelas']].map(([k, v]) => `<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('')}
       </table>
       <h3>Como ler o perigo</h3><p><span class="chip red"></span> Vermelho: golpe aparável, pode aparar ou rolar. <span class="chip purple"></span> Roxo: não aparável, saia da área. <span class="chip gold"></span> Dourado: Golpe Julgador, apare para quebrar a barreira.</p>
       <h3>Cursores</h3><p>Verde: jogador ou aliado. Amarelo: NPC. Vermelho: monstro. Laranja: criminoso (atacar um laranja não muda sua cor).</p>
@@ -322,7 +327,7 @@ const UI = {
       else {
         const items = Object.keys(P.items).filter((k) => ITEMS[k].sell || ITEMS[k].price);
         body = items.map((k) => { const p = Math.round((ITEMS[k].sell || ITEMS[k].price * 0.4) * (ITEMS[k].sell ? sellM() / 0.35 : 1)); return `<div class="item"><div><b>${ITEMS[k].name}</b> ×${P.items[k]}</div><span class="price">${fmt(p)}</span><button data-act="sell" data-v="${k}">Vender 1</button></div>`; }).join('');
-        body += P.gear.filter((g) => ![P.equip.arma, P.equip.armadura, P.equip.acessorio].includes(g.uid)).map((g) => `<div class="item"><div><b style="color:${RARITY_COLOR[g.rarity]}">${esc(g.name)}</b> <span class="tag">${RARITY[g.rarity]}</span></div><span class="price">${fmt(gearValue(g) * sellM())}</span><button data-act="sellg" data-v="${g.uid}">Vender</button></div>`).join('');
+        body += P.gear.filter((g) => ![P.equip.arma, P.equip.armadura, P.equip.acessorio, P.equip.mao2].includes(g.uid)).map((g) => `<div class="item"><div><b style="color:${RARITY_COLOR[g.rarity]}">${esc(g.name)}</b> <span class="tag">${RARITY[g.rarity]}</span></div><span class="price">${fmt(gearValue(g) * sellM())}</span><button data-act="sellg" data-v="${g.uid}">Vender</button></div>`).join('');
         if (!body) body = '<p class="muted">Nada para vender.</p>';
       }
       return `<div class="panel"><h2>Loja · ${esc(keeper)}</h2><p class="muted">Você tem ${fmt(P.money)} Ducados.${slotted('negociacao') ? ' Negociação ativa.' : ''}</p><div class="tabs inline"><button class="${tab === 'buy' ? 'on' : ''}" data-act="tab" data-v="buy">Comprar</button><button class="${tab === 'sell' ? 'on' : ''}" data-act="tab" data-v="sell">Vender</button></div><div class="scrollbox">${body}</div><div class="btns"><button data-act="close">Sair</button></div></div>`;
@@ -418,7 +423,7 @@ const UI = {
 
 // ---------- Inicialização e laço ----------
 function startWorld(isNew) {
-  G.running = true; G.msgs = []; G.announce = []; G.results = [];
+  G.running = true; G.msgs = []; G.announce = []; G.results = []; G.lockHintT = performance.now();
   loadScene('town', P.floor || 1, null);
   if (isNew) { P.flags.arrive1 = true; setTimeout(() => UI.dialog(FLOORS[1].arrive, () => { msg('Dica: abra o menu com Tab para ver skills e controles (H).', '#bfe8ff'); saveGame(true); }), 400); }
   else msg(`Bem-vindo de volta, ${P.name}.`, '#bfe8ff');
@@ -429,6 +434,7 @@ function resize() {
   G.vw = window.innerWidth; G.vh = window.innerHeight;
   c.width = G.vw * dpr; c.height = G.vh * dpr; c.style.width = G.vw + 'px'; c.style.height = G.vh + 'px';
   G.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  R3.resize(G.vw, G.vh);
 }
 
 let lastT = 0;
@@ -443,15 +449,18 @@ function frame(ts) {
     if (Input.hit('tab', 'i', 'escape')) UI.menu();
     else if (Input.hit('h')) UI.help();
   }
-  if (G.running && S && !G.paused) update(dt);
+  if (G.callout) G.callout.t -= dt;
+  if (G.hitstop > 0) G.hitstop -= dt;
+  else if (G.running && S && !G.paused) update(dt);
   if (G.running && S) render();
-  else { G.ctx.fillStyle = '#0b0a1a'; G.ctx.fillRect(0, 0, G.vw, G.vh); }
+  else { G.ctx.clearRect(0, 0, G.vw, G.vh); G.ctx.fillStyle = '#0b0a1a'; G.ctx.fillRect(0, 0, G.vw, G.vh); }
   Input.endFrame();
   requestAnimationFrame(frame);
 }
 
 window.addEventListener('DOMContentLoaded', () => {
   G.canvas = document.getElementById('game'); G.ctx = G.canvas.getContext('2d');
+  R3.init(document.getElementById('world'));
   resize(); window.addEventListener('resize', resize);
   Input.init(G.canvas); UI.init();
   // salva ao fechar (exceto em luta de chefe)

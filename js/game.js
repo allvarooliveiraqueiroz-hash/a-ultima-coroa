@@ -46,6 +46,14 @@ const gearBy = (uid) => P.gear.find((g) => g.uid === uid) || null;
 const weapon = () => gearBy(P.equip.arma);
 const armor = () => gearBy(P.equip.armadura);
 const accessory = () => gearBy(P.equip.acessorio);
+const offhand = () => { const o = gearBy(P.equip.mao2); return o && o.uid !== P.equip.arma && o.type === 'espada' ? o : null; };
+function dualActive() { return slotted('gemeas') && wType() === 'espada' && !!offhand(); }
+function checkGemeas() {
+  if (P.unlocked.gemeas || prof('w_espada') < 200 || P.perfectParries < 10) return;
+  P.unlocked.gemeas = true;
+  announce('Arbítrio: a Skill Única «Lâminas Gêmeas» foi concedida. Coloque-a num slot e equipe uma segunda espada na mão esquerda.');
+  Audio2.sfx('level');
+}
 const slotted = (id) => P.slots.includes(id);
 const prof = (id) => P.prof[id] || 0;
 function bonusStat(k) {
@@ -64,13 +72,15 @@ function derived() {
   let base = w ? w.atk * (1 + 0.04 * w.up.afiacao + 0.02 * w.up.peso) : 5;
   base *= durFactor(w);
   let heavy = false; if (w && str < w.req) { base *= 0.6; heavy = true; }
-  const atk = base + str * 1.6;
+  let atk = base + str * 1.6;
+  const dual = dualActive();
+  if (dual) { const o = offhand(); atk += o.atk * (1 + 0.04 * o.up.afiacao) * 0.45 * durFactor(o); }
   let def = a ? a.def * durFactor(a) : 0;
   if (slotted('armadura')) def = def * (1 + prof('armadura') / 1000) + 3;
   let spd = 150 * (1 + agi * 0.005);
   if (slotted('corrida')) spd *= 1.08 + prof('corrida') / 2500;
   if (heavy) spd *= 0.85;
-  const atkSpd = wt.spd * (1 + agi * 0.004 + (w ? 0.03 * w.up.rapidez : 0)) * (heavy ? 0.8 : 1);
+  const atkSpd = wt.spd * (1 + agi * 0.004 + (w ? 0.03 * w.up.rapidez : 0)) * (heavy ? 0.8 : 1) * (dual ? 1.15 : 1);
   const crit = 0.05 + agi * 0.003 + (w ? 0.012 * w.up.precisao : 0);
   let cdMult = 1 - (w ? 0.02 * w.up.rapidez : 0);
   if (slotted('meditacao')) cdMult -= prof('meditacao') / 5000;
@@ -81,13 +91,14 @@ function derived() {
 function availableArts() {
   const t = wType(), sk = WEAPON_TYPES[t].skill;
   const out = [];
+  if (dualActive()) for (const a of DUAL_ARTS) if (prof('gemeas') >= a.req) out.push(a);
   if (slotted(sk)) for (const a of ARTS[t]) {
     if (prof(sk) < a.req) continue;
     if (a.combo && !(slotted(a.combo.skill) && prof(a.combo.skill) >= a.combo.prof)) continue;
     out.push(a);
   }
   if (slotted('reflexo')) out.push(UNIQUE_ART);
-  return out.slice(0, 7);
+  return out.slice(0, 9);
 }
 
 // ---------- Proficiência ----------
@@ -99,6 +110,8 @@ function gainProf(id, base) {
   // novos golpes
   const wt = Object.keys(WEAPON_TYPES).find((k) => WEAPON_TYPES[k].skill === id);
   if (wt) for (const a of ARTS[wt]) if (before < a.req && after >= a.req) { msg(`Novo golpe de espada: ${a.name}!`, a.color); Audio2.sfx('level'); }
+  if (id === 'gemeas') for (const a of DUAL_ARTS) if (before < a.req && after >= a.req) { msg(`Novo golpe gêmeo: ${a.name}!`, a.color); Audio2.sfx('level'); }
+  if (id === 'w_espada') checkGemeas();
   if (id === 'w_espada' && before < 50 && after >= 50) msg('Novas skills apareceram na lista: Florete e Machado de Duas Mãos.', '#ffd166');
   if (after >= 1000) { msg(`Skill Completa: ${SKILLS[id].name}! (1000/1000)`, '#ffd166'); Audio2.sfx('level'); }
 }
@@ -117,8 +130,8 @@ function gainXp(n) {
 function msg(text, color) { G.msgs.push({ text, color: color || '#e8f4ff', t: 6 }); if (G.msgs.length > 7) G.msgs.shift(); }
 function announce(text) { G.announce.push({ text, t: 5 }); Audio2.sfx('warn'); }
 function banner(title, sub) { G.banner = { title, sub, t: 3 }; }
-function ftext(x, y, text, color, size) { S.texts.push({ x, y, text, color, size: size || 14, t: 0.9, vy: -40 }); }
-function part(x, y, vx, vy, color, life, size) { if (S.parts.length < 600) S.parts.push({ x, y, vx, vy, color, life, max: life, size: size || 2 }); }
+function ftext(x, y, text, color, size) { S.texts.push({ x, y, y0: y, text, color, size: size || 14, t: 0.9, vy: -40, rise: 0 }); }
+function part(x, y, vx, vy, color, life, size) { if (S.parts.length < 700) S.parts.push({ x, y, vx, vy, color, life, max: life, size: size || 2, h: rand(0.6, 1.3), vh: rand(0.5, 3.5) }); }
 function shatter(x, y, color, n) { for (let i = 0; i < (n || 24); i++) { const a = rand(0, Math.PI * 2), s = rand(40, 200); part(x, y, Math.cos(a) * s, Math.sin(a) * s - 40, Math.random() < 0.5 ? color : '#bfe9ff', rand(0.4, 1.1), rand(2, 5)); } Audio2.sfx('shatter'); }
 function slashFx(x, y, ang, arc, r, color) { S.fx.push({ x, y, ang, arc: Math.min(arc, 360) * Math.PI / 180, r, color, t: 0.22, max: 0.22 }); }
 function result(lines) { G.results.push({ lines, t: 3.2 }); if (G.results.length > 3) G.results.shift(); }
@@ -150,7 +163,7 @@ function loadScene(kind, floor, spot) {
   else if (kind === 'dungeon') map = G.cache[floor].dungeon || (G.cache[floor].dungeon = genDungeon(floor));
   else map = genArena(floor);
   const th = FLOORS[floor].theme;
-  if (!map.img) map.img = renderMap(map, th);
+  if (!map.img) map.img = renderMap(map, th, true);
   G.announce = [];
   S = { kind, floor, map, enemies: [], allies: [], projectiles: [], tele: [], fx: [], parts: [], texts: [], boss: null, spawnT: 2, killLog: [], duel: null, eventT: rand(60, 120), farmWarned: false };
   // minimapa
@@ -300,6 +313,8 @@ function playerHit(t, mult, opts) {
   pl.combatT = 0;
   const w = weapon(); if (w && w.dur > 0) { w.dur -= 1; if (w.dur === Math.floor(w.maxDur * 0.25)) msg('Sua arma está desgastada: atributos reduzidos. Repare com a Nina.', '#fc8'); if (w.dur <= 0) { w.dur = 0; msg('Sua arma quebrou! Repare na ferraria.', '#f66'); } }
   gainProf(WEAPON_TYPES[wType()].skill, opts.art ? 2 : 0.8);
+  if (dualActive()) { gainProf('gemeas', opts.art && opts.art.dual ? 2.4 : 0.6); const o = offhand(); if (o.dur > 0) o.dur -= 1; }
+  G.hitstop = Math.max(G.hitstop || 0, crit ? 0.07 : opts.art ? (opts.art.hits.length > 4 ? 0.025 : 0.05) : 0.025);
   if (opts.art && opts.art.unique) gainProf('reflexo', 2);
   for (let i = 0; i < 6; i++) part(t.x, t.y, rand(-120, 120), rand(-120, 120), opts.color || '#fff', 0.3, 2);
   G.shake = Math.max(G.shake, crit ? 5 : 2.5);
@@ -342,7 +357,7 @@ function hurtPlayer(dmg, src, o) {
     if (pl.parryT <= parryWin) {
       Audio2.sfx('parry'); ftext(pl.x, pl.y - 30, 'APARO PERFEITO', '#7ff', 16);
       for (let i = 0; i < 14; i++) part(pl.x + Math.cos(pl.facing) * 14, pl.y + Math.sin(pl.facing) * 14, rand(-150, 150), rand(-150, 150), '#bff', 0.35, 2);
-      P.perfectParries++; gainProf('aparar', 5); pl.combatT = 0;
+      P.perfectParries++; gainProf('aparar', 5); pl.combatT = 0; checkGemeas();
       if (P.perfectParries >= 40 && !P.unlocked.reflexo) { P.unlocked.reflexo = true; announce('Arbítrio: a Skill Única «Reflexo Absoluto» foi concedida ao jogador de maior tempo de reação.'); }
       const owner = src && src.owner ? src.owner : src;
       if (owner && owner.kind === 'enemy') owner.stun = 1.1;
@@ -390,8 +405,14 @@ function playerDied(cause) {
 function aimAngle() {
   if (pl.lock && !pl.lock.dead && pl.lock.hp > 0 && dist(pl, pl.lock) < 420) return angTo(pl, pl.lock);
   pl.lock = null;
-  if (performance.now() - Input.mouse.moved < 2500) { const sx = pl.x - G.cam.x + G.vw / 2, sy = pl.y - G.cam.y + G.vh / 2; return Math.atan2(Input.mouse.y - sy, Input.mouse.x - sx); }
-  return pl.facing;
+  const base = pl.moving ? pl.facing : (G.camYaw != null ? G.camYaw : pl.facing);
+  let best = null, bs = 1e9;
+  for (const t of playerTargets()) {
+    const dd = dist(pl, t), a = angTo(pl, t), da = Math.abs(angDiff(base, a));
+    if (dd > 170 + t.r || da > 1.15) continue;
+    const sc = dd + da * 90; if (sc < bs) { bs = sc; best = a; }
+  }
+  return best != null ? best : base;
 }
 function moveEnt(e, dx, dy) {
   const m = S.map, r = e.r * 0.8;
@@ -399,7 +420,7 @@ function moveEnt(e, dx, dy) {
   if (free(e.x + dx, e.y)) e.x += dx;
   if (free(e.x, e.y + dy)) e.y += dy;
 }
-const ART_KEYS = ['1', '2', '3', '4', '5', '6', '7'];
+const ART_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
 function updatePlayer(dt) {
   const d = derived();
@@ -421,10 +442,13 @@ function updatePlayer(dt) {
     if (P.hp <= 0 && pl.poison > 0) { pl.poison = 0; playerDied('veneno'); }
   }
   // movimento
-  let mx = 0, my = 0;
-  if (Input.any('w', 'arrowup')) my -= 1; if (Input.any('s', 'arrowdown')) my += 1;
-  if (Input.any('a', 'arrowleft')) mx -= 1; if (Input.any('d', 'arrowright')) mx += 1;
+  let fw = 0, rt = 0;
+  if (Input.any('w', 'arrowup')) fw += 1; if (Input.any('s', 'arrowdown')) fw -= 1;
+  if (Input.any('a')) rt -= 1; if (Input.any('d')) rt += 1;
+  const yaw = G.camYaw != null ? G.camYaw : -Math.PI / 2;
+  let mx = Math.cos(yaw) * fw - Math.sin(yaw) * rt, my = Math.sin(yaw) * fw + Math.cos(yaw) * rt;
   const ml = Math.hypot(mx, my); if (ml) { mx /= ml; my /= ml; }
+  pl.moving = ml > 0;
   const move = (f) => { if (ml) { moveEnt(pl, mx * d.spd * f * dt, my * d.spd * f * dt); pl.walk += dt * f; if (pl.state !== 'pre') pl.facing = Math.atan2(my, mx); if (slotted('corrida')) gainProf('corrida', dt * 0.25 * f); } };
   if (Input.hit('t')) { if (pl.lock) pl.lock = null; else { let best = null, bd = 380; for (const e of playerTargets()) { const dd = dist(pl, e); if (dd < bd) { bd = dd; best = e; } } pl.lock = best; } }
 
@@ -490,6 +514,7 @@ function updatePlayer(dt) {
 }
 function startArt(a) {
   pl.state = 'art'; pl.art = a; pl.artT = 0; pl.artDir = aimAngle(); pl.facing = pl.artDir; pl.artIdx = 0; pl.artHitSets = a.hits.map(() => new Set());
+  G.callout = { text: a.name, color: a.color, t: 1.3 };
   Audio2.sfx('art');
 }
 function updateArt(dt) {
@@ -988,10 +1013,10 @@ function update(dt) {
     fg.globalCompositeOperation = 'destination-out'; fg.beginPath(); fg.arc(pl.x / TILE * 2, pl.y / TILE * 2, rr, 0, Math.PI * 2); fg.fill(); fg.globalCompositeOperation = 'source-over';
   }
   // efeitos
-  for (const p of S.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; p.life -= dt; }
+  for (const p of S.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.96; p.vy *= 0.96; p.h += p.vh * dt; p.vh -= 7 * dt; if (p.h < 0.02) { p.h = 0.02; p.vh *= -0.3; } p.life -= dt; }
   S.parts = S.parts.filter((p) => p.life > 0);
   for (const f of S.fx) f.t -= dt; S.fx = S.fx.filter((f) => f.t > 0);
-  for (const t of S.texts) { t.y += t.vy * dt; t.t -= dt; } S.texts = S.texts.filter((t) => t.t > 0);
+  for (const t of S.texts) { t.rise += 1.3 * dt; t.t -= dt; } S.texts = S.texts.filter((t) => t.t > 0);
   for (const m of G.msgs) m.t -= dt; G.msgs = G.msgs.filter((m) => m.t > 0);
   for (const a of G.announce) a.t -= dt; G.announce = G.announce.filter((a) => a.t > 0);
   for (const r of G.results) r.t -= dt; G.results = G.results.filter((r) => r.t > 0);

@@ -88,6 +88,14 @@ const ARTS = {
     { id: 'pun5', name: 'Dragão Ascendente', req: 550, color: '#5affc8', pre: .5, post: 1.0, cd: 14, hits: seq(5, .07, 80, 1.0, { dash: 12 }).concat([h(.42, 360, 3.2, { r: 2.2 })]) },
   ],
 };
+// Golpes das Lâminas Gêmeas (duas espadas). Alternam mão direita e esquerda a cada golpe.
+const DUAL_ARTS = [
+  { id: 'gem1', name: 'Corte Cruzado Gêmeo', req: 0, dual: true, color: '#7ab8ff', pre: .26, post: .35, cd: 3, hits: [h(0, 110, 1.5, { off: -35 }), h(.08, 110, 1.5, { off: 35 })] },
+  { id: 'gem2', name: 'Giro das Duas Luas', req: 80, dual: true, color: '#c8d4ff', pre: .34, post: .5, cd: 5.5, hits: ring(4, .07, 1.3, { r: 1.15 }) },
+  { id: 'gem3', name: 'Investida Espelhada', req: 200, dual: true, color: '#ff5a4a', pre: .42, post: .6, cd: 8, hits: [h(.1, 50, 2.2, { dash: 160, r: 1.3 })].concat(seq(4, .07, 120, 1.0, {}, 40).map((x) => Object.assign(x, { t: x.t + .2 }))) },
+  { id: 'gem4', name: 'Chuva de Estrelas Gêmeas', req: 400, dual: true, color: '#9ae6ff', pre: .55, post: 1.4, cd: 18, hits: seq(16, .055, 120, 0.85, { dash: 6 }, 45) },
+  { id: 'gem5', name: 'Ruptura do Firmamento', req: 700, dual: true, color: '#ffe36a', pre: .7, post: 1.8, cd: 26, hits: seq(24, .05, 140, 0.8, { dash: 5 }, 50).concat([h(1.25, 360, 3.5, { r: 1.6 })]) },
+];
 // Golpe exclusivo da skill única
 const UNIQUE_ART = { id: 'uni1', name: 'Instante Absoluto', req: 0, color: '#ffffff', pre: .25, post: .25, cd: 12, unique: true, hits: seq(6, .05, 360, 1.3, { r: 1.4 }) };
 
@@ -116,6 +124,7 @@ const SKILLS = {
   culinaria:  { name: 'Culinária', cat: 'vida', desc: 'Cozinhe na estalagem. Pratos melhores com mais proficiência.' },
   ferraria:   { name: 'Ferraria', cat: 'vida', desc: 'Reparo em campo com Pedra de Amolar e mais chance no aprimoramento.' },
   meditacao:  { name: 'Meditação', cat: 'extra', desc: 'Skill Extra. Regenera HP fora de combate e reduz recargas.', locked: 'meditacao' },
+  gemeas:     { name: 'Lâminas Gêmeas', cat: 'unica', desc: 'Skill Única. Com uma segunda espada de uma mão na mão esquerda, você luta com duas lâminas: mais ataque, mais ritmo e os golpes gêmeos.', locked: 'gemeas' },
   reflexo:    { name: 'Reflexo Absoluto', cat: 'unica', desc: 'Skill Única. Pós-movimento pela metade, Switch mais rápido e o golpe Instante Absoluto [5].', locked: 'reflexo' },
 };
 const SKILL_CAT_NAME = { arma: 'Arma', combate: 'Combate', suporte: 'Suporte', vida: 'Vida', extra: 'Extra', unica: 'Única' };
