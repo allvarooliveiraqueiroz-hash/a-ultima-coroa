@@ -15,7 +15,7 @@ const HD_FEET = 45, HD_W = 48, HD_H = 47;
 function genHeroHD(L, dir, pose, fr) {
   const sc = L.s || 1, [c, g] = mkCv(Math.ceil(HD_W * sc) + 2, Math.ceil(HD_H * sc) + 2), p = painter(g, sc, 1, 1);
   const NJ = !!L.ninja, cls = L.cls || 'guerreiro';
-  const base = NJ ? Object.assign({}, HD_OUT[cls] || HD_OUT.guerreiro, NINJA_OUT, NINJA_CLS[cls] || {}, { plate: 0, tab: 0, cowl: 0, strap: 0 }) : (HD_OUT[cls] || HD_OUT.guerreiro);
+  const base = NJ ? Object.assign({}, HD_OUT[cls] || HD_OUT.guerreiro, NINJA_OUT, NINJA_CLS[cls] || {}, { plate: 0, tab: 0, cowl: 0, strap: 0 }, NINJA_CLS[cls] && NINJA_CLS[cls].cloak ? { cowl: NINJA_CLS[cls].cloak } : {}) : (HD_OUT[cls] || HD_OUT.guerreiro);
   const O = Object.assign({}, base, L.body ? { body: L.body } : {}, L.legs ? { legs: L.legs } : {}, L.boots ? { boots: L.boots } : {});
   if (L.bare) O.plate = 0, O.tab = 0, O.paul = 0;
   const kc = L.emb || '#c83a3a', kd = L.trim || shade(kc, -40), RED = ramp(L.accent || '#d0202c'), TR = O.gold ? ramp('#f0c840') : NJ ? RED : ramp(kc);
@@ -48,13 +48,14 @@ function genHeroHD(L, dir, pose, fr) {
   // ---- braço de trás (vista de lado) ----
   const AR = L.bare ? SK : L.body ? ramp(shade(L.body, 6)) : NJ ? ramp(shade(O.body, 8)) : O.plate ? ramp(O.gold ? '#d8d0b0' : '#7c8694') : BD;
   const glove = NJ ? '#1e1a24' : O.bracer ? '#5a3a22' : O.plate ? (O.gold ? '#c8b880' : '#6a7484') : SK[2];
-  const armV = (x, y, h, R, dark) => { const RR = dark ? ramp(shade(R[2], -18)) : R; col(x, y, 4, h, RR); p(x, y + h - 3, 4, 1, NJ ? (O.gold ? GD[1] : RED[1]) : O.bracer ? '#3e2a18' : RR[0]); p(x, y + h, 4, 2, glove); p(x, y + h, 1, 1, shade(glove, 30)); if (!NJ && !O.plate && !O.bracer) p(x + 1, y + h + 1, 2, 1, SK[1]); };
+  const armV = (x, y, h, R, dark) => { const RR = dark ? ramp(shade(R[2], -18)) : R; col(x, y, 4, h, RR); if (O.wraps) for (let i = 0; i < 3; i++) p(x, y + 3 + i * 2, 4, 1, shade(RR[2], 34));
+    if (O.sleeves) { col(x - 1, y + h - 4, 6, 4, RR); p(x - 1, y + h - 1, 6, 1, GD[2]); p(x - 1, y + h - 4, 6, 1, RR[3]); p(x, y + h, 4, 2, SK[2]); return; } p(x, y + h - 3, 4, 1, NJ ? (O.gold ? GD[1] : RED[1]) : O.bracer ? '#3e2a18' : RR[0]); p(x, y + h, 4, 2, glove); p(x, y + h, 1, 1, shade(glove, 30)); if (!NJ && !O.plate && !O.bracer) p(x + 1, y + h + 1, 2, 1, SK[1]); };
   if (side) armV(cx - 1 - (pose === 'w' ? [0, 1, 0, -1][fr] : 0), ty + 1, 8, AR, true);
   // ---- pernas / manto ----
   if (O.robe) {
     const R = ramp(O.body), st = pose === 'w' ? [0, 1, 0, -1][fr] : 0;
     for (let y = ly - 1; y <= HD_FEET - 1; y++) { const k = y - ly + 1, w = side ? 10 + Math.floor(k / 3) : 13 + Math.floor(k / 2), x0 = cx - Math.floor(w / 2) + (side ? st : 0); col(x0, y, w, 1, R); }
-    const hw = side ? 13 : 18; p(cx - Math.floor(hw / 2), HD_FEET - 1, hw, 1, cls === 'mago' && !NJ ? GD[2] : TR[1]); if (front) { p(cx, ly - 1, 1, HD_FEET - ly, cls === 'mago' && !NJ ? GD[2] : TR[2]); }
+    const hw = side ? 13 : 18; p(cx - Math.floor(hw / 2), HD_FEET - 1, hw, 1, cls === 'mago' ? GD[2] : TR[1]); if (front) { p(cx - 1, ly - 1, 3, HD_FEET - ly, cls === 'mago' ? GD[1] : TR[2]); p(cx, ly - 1, 1, HD_FEET - ly, cls === 'mago' ? GD[3] : TR[2]); if (NJ && cls === 'mago') for (let k = 0; k < 3; k++) { p(cx - 5, ly + 3 + k * 4, 1, 1, RED[3]); p(cx + 5, ly + 5 + k * 4, 1, 1, RED[3]); } }
     p(cx - 4 + (pose === 'w' && fr === 1 ? 1 : 0), HD_FEET, 3, 1, BT[1]); p(cx + 2 - (pose === 'w' && fr === 3 ? 1 : 0), HD_FEET, 3, 1, BT[1]);
   } else {
     const leg = (x, top, R, lift) => { const bot = HD_FEET - lift, h = bot - top + 1; col(x, top, 5, h - 4, R); if (NJ || O.plate) { p(x, top + 3, 5, 2, shade(R[2], 30)); p(x + 1, top + 3, 2, 1, shade(R[2], 60)); } col(x, bot - 4, 5, 4, BT); p(x, bot - 4, 5, 1, NJ ? (O.gold ? GD[1] : RED[1]) : BT[3]); p(x, bot, 6, 1, BT[0]); if (NJ) for (let i = 0; i < 2; i++) p(x + 1, top + 6 + i * 2, 3, 1, shade(R[2], -22)); };
@@ -81,7 +82,13 @@ function genHeroHD(L, dir, pose, fr) {
     if (O.rune && !back) { const gl = (fr + bob) % 2 ? RED[3] : RED[2]; p(cx - 1, ty + 5, 3, 1, gl); p(cx - 2, ty + 6, 1, 1, gl); p(cx + 2, ty + 6, 1, 1, gl); p(cx - 1, ty + 7, 3, 1, gl); p(cx, ty + 6, 1, 1, '#ffffff'); }
   } else if (cls === 'arqueiro' || O.strap) { p(tx, ty, tw, 1, BD[3]); if (!back) { for (let i = 0; i < 9; i++) p((side ? tx + 6 : tx + tw - 2) - i, ty + i, 1, 1, '#4a2e18'); p(side ? tx + 2 : cx - 1, ty + 4, 2, 2, GD[2]); } else for (let i = 0; i < 9; i++) p(tx + 2 + i, ty + i, 1, 1, '#4a2e18'); }
   else if (cls === 'mago') { if (!back) { p(cx - 1, ty, 3, 11, GD[1]); p(cx, ty, 1, 11, GD[3]); p(cx - 3, ty + 1, 2, 1, BD[3]); p(cx + 2, ty + 1, 2, 1, BD[3]); } p(tx, ty, tw, 1, BD[3]); }
-  if (O.cowl && !NJ) { const CW = ramp(O.cowl); if (!side) { col(tx - 1, ty - 1, tw + 2, 4, CW); for (let i = 0; i < 3; i++) p(cx - 1 + i - 1, ty + 3 + i, 3 - i, 1, CW[1]); } else col(tx - 1, ty - 1, tw + 1, 4, CW); }
+  if (O.cowl) { const CW = ramp(O.cowl); if (!side) { col(tx - 1, ty - 1, tw + 2, 4, CW); for (let i = 0; i < 3; i++) p(cx - 1 + i - 1, ty + 3 + i, 3 - i, 1, CW[1]); } else col(tx - 1, ty - 1, tw + 1, 4, CW); }
+  if (NJ && !back) {
+    if (O.steel && front) { p(tx, ty + 1, tw, 1, '#8a94a4'); for (const ox of [-5, 2]) p(cx + ox, ty + 4, 4, 1, '#6a7484'); p(cx - 1, ty + 1, 3, 1, RED[2]); }
+    if (O.holy) { const WH = ramp('#f4f0e6'); if (front) { col(cx - 3, ty + 2, 7, 15, WH); p(cx - 3, ty + 2, 1, 15, GD[2]); p(cx + 3, ty + 2, 1, 15, GD[1]); p(cx - 3, ty + 16, 7, 1, GD[1]); p(cx - 1, ty + 4, 3, 1, GD[2]); p(cx, ty + 3, 1, 4, GD[3]); p(cx - 2, ty + 5, 5, 1, GD[2]); p(tx, ty + 1, tw, 1, GD[2]); } else if (side) { col(tx + 3, ty + 2, 4, 15, WH); p(tx + 3, ty + 2, 1, 15, GD[2]); } }
+    if (O.ranger) { for (let i = 0; i < 10; i++) p((side ? tx + 7 : tx + tw - 2) - i, ty + i, 1, 1, '#3a2414'); if (front) { p(tx + 1, ty + 2, 2, 5, shade(B2, 20)); p(cx - 1, ty + 3, 2, 2, GD[2]); } }
+  }
+  if (O.collar && !back && NJ) { if (front) { p(cx - 5, ty - 2, 3, 4, GD[1]); p(cx + 3, ty - 2, 3, 4, GD[1]); p(cx - 5, ty - 2, 1, 4, GD[3]); p(cx - 4, ty - 2, 2, 3, BD[1]); p(cx + 3, ty - 2, 2, 3, BD[0]); } else if (side) p(cx - 3, ty - 2, 4, 4, GD[1]); }
   // cinto / faixa
   p(tx, ty + 8, tw, 2, '#3a2618'); p(tx, ty + 8, tw, 1, '#5a3e26'); if (!back) { p(cx - 1 + (side ? 2 : 0), ty + 8, 3, 2, GD[2]); p(cx + (side ? 2 : 0), ty + 8, 1, 1, GD[3]); }
   if (O.sash) { const SR = NJ ? (O.gold ? ramp('#f0c840') : RED) : KC; p(tx, ty + 8, tw, 2, SR[1]); p(tx, ty + 8, tw, 1, SR[2]); if (!back) { const kx = cx + (side ? -4 : 3); p(kx, ty + 8, 3, 2, SR[3]); p(kx, ty + 10, 2, 5 + (wav % 2), SR[1]); p(kx + 2, ty + 10, 1, 4 - (wav % 2), SR[0]); } }
@@ -90,7 +97,7 @@ function genHeroHD(L, dir, pose, fr) {
     const pd = (x, flip) => { col(x, ty - 1, 5 + big, 4 + big, PR, flip); p(x, ty + 3 + big, 5 + big, 1, PT); p(x + (flip ? 2 : 1), ty - 1, 2, 1, shade(PR[3], 30)); if (big) p(x + (flip ? 1 : 2), ty + 1, 2, 1, PR[0]); };
     if (!side) { pd(tx - 3 - big, false); pd(tx + tw - 2, true); } else pd(cx - 3, false); }
   // ---- braços e arma ----
-  let wx = 0, wy = 0, wpose = 0;
+  let wx = 0, wy = 0, wpose = 0, lhx = -99, lhy = 0;
   const atk = pose === 'a';
   if (side) {
     const sw = pose === 'w' ? [0, -1, 0, 1][fr] : 0;
@@ -99,7 +106,7 @@ function genHeroHD(L, dir, pose, fr) {
     else { armV(cx - 1 + sw, ty + 1, 8, AR); wx = cx + sw + 1; wy = ty + 10; }
   } else {
     const s1 = pose === 'w' ? [0, 1, 0, -1][fr] : 0, ax = tx - 4, bx = tx + tw;
-    armV(ax, ty + 1 + s1, 8, back ? ramp(shade(AR[2], -15)) : AR);
+    armV(ax, ty + 1 + s1, 8, back ? ramp(shade(AR[2], -15)) : AR); lhx = ax + 1; lhy = ty + 11 + s1;
     if (atk && fr === 0) { col(bx, ty - 5, 4, 7, AR); p(bx, ty - 7, 4, 2, glove); wx = bx + 1; wy = ty - 7; wpose = 1; }
     else if (atk) { col(bx, ty + 1, 7, 4, ramp(shade(AR[2], -6))); p(bx + 7, ty + 1, 3, 4, glove); wx = bx + 8; wy = ty + 2; wpose = 2; }
     else { armV(bx, ty + 1 - s1, 8, ramp(shade(AR[2], -10))); wx = bx + 1; wy = ty + 10 - s1; }
@@ -148,7 +155,7 @@ function genHeroHD(L, dir, pose, fr) {
     if (hat === 'horn') { const HN = ['#a89878', '#d8c8a0', '#f0e8d0']; for (let k = 0; k < 6; k++) { p(hx - 2 - Math.floor(k / 2), hy - 3 - k, 2, 1, HN[k > 3 ? 2 : 1]); if (!side) p(hx + 13 + Math.floor(k / 2), hy - 3 - k, 2, 1, HN[k > 3 ? 2 : 0]); } } }
   else if (hat === 'wiz') { const M = ramp(L.headc && L.headc[0] === '#' ? L.headc : '#4a3a8a'); col(hx - 4, hy + 1, 21, 2, M); p(hx - 4, hy + 2, 21, 1, M[0]); col(hx, hy - 4, 13, 5, M); col(hx + 2, hy - 8, 9, 4, M); col(hx + 3, hy - 11, 7, 3, M); col(hx + 5, hy - 13, 5, 2, M); p(hx + 9, hy - 14, 3, 2, M[1]); p(hx + 11, hy - 13, 2, 1, M[1]); p(hx, hy - 1, 13, 2, GD[1]); p(hx, hy - 1, 13, 1, GD[2]); p(cx - 1, hy - 1, 3, 2, kc); p(hx + 4, hy - 9, 1, 1, '#fff0a0'); }
   else if (hat === 'hood') { const A = ramp(L.hoodc || L.headc || (O.cowl ? O.cowl : '#2a2632')); col(hx - 2, hy - 3, 17, 5, A); p(hx + 1, hy - 4, 11, 1, A[2]); col(hx - 2, hy + 2, 3, 11, A); col(hx + 12, hy + 2, 3, 11, A, true); if (back) col(hx - 2, hy - 3, 17, 16, A); else if (side) { col(hx - 2, hy - 3, 9, 15, A); } else { p(hx + 1, hy + 2, 11, 1, A[0]); } }
-  else if (hat === 'band' || (!hat && (NJ || (cls === 'assassino' && (hs === 'spiky' || hs === 'pony')) || (cls === 'guerreiro' && hs === 'spiky')))) {
+  else if (hat === 'band' || (!hat && ((NJ && (cls === 'guerreiro' || cls === 'assassino')) || (cls === 'assassino' && (hs === 'spiky' || hs === 'pony')) || (cls === 'guerreiro' && hs === 'spiky')))) {
     const BB = ramp(L.bandc || (NJ ? '#34303e' : L.scarfc || kc));
     p(hx - 1, hy + 1, 15, 2, BB[2]); p(hx - 1, hy + 2, 15, 1, BB[1]);
     if (front) { p(cx - 3, hy + 1, 7, 2, '#b8c0cc'); p(cx - 2, hy + 1, 3, 1, '#ffffff'); p(cx - 1, hy + 2, 3, 1, '#7a8494'); p(cx - 3, hy + 1, 1, 2, '#5a6474'); p(cx + 3, hy + 1, 1, 2, '#5a6474'); }
@@ -156,10 +163,11 @@ function genHeroHD(L, dir, pose, fr) {
     const tx0 = side ? hx - 2 : back ? cx - 1 : hx + 13; for (let i = 0; i < 6; i++) { const yy = hy + 2 + Math.round(Math.sin((i + wav * 1.5) * 0.8)) + Math.floor(i / 2); p(side ? tx0 - i : back ? tx0 - 2 + (i % 2) * 3 : tx0 + Math.floor(i / 2), yy, side || !back ? 1 : 2, 2, BB[i % 2 ? 1 : 2]); }
     if (front && hs === 'spiky') for (const [ox, d] of [[2, 3], [8, 2]]) for (let k = 0; k < d; k++) p(hx + ox + k, hy + 2 + k, 2, 1, HR[2]);
   }
+  else if (!hat && cls === 'mago') { p(hx, hy + 1, 13, 1, GD[2]); p(hx, hy + 2, 13, 1, GD[0]); if (!back) { p(cx - 1, hy, 3, 3, GD[2]); p(cx, hy + 1, 1, 1, L.eye || '#40d8ff'); } }
   else if (!hat && cls === 'paladino') { p(hx, hy + 1, 13, 1, GD[2]); if (!back) { p(cx - 1, hy, 3, 2, kc); p(cx, hy, 1, 1, GD[3]); } }
   else if (!hat && cls === 'arqueiro') { const BH = ramp(shade(kc, -10)); p(hx - 1, hy + 1, 15, 1, BH[1]); if (!back) p(hx, hy + 1, 10, 1, BH[2]); p(side ? hx - 2 : hx + 12, hy - 3, 1, 4, '#e8e0d0'); p(side ? hx - 3 : hx + 13, hy - 6, 1, 4, kc); }
   // máscara e cachecol na frente
-  const maskOn = L.mask === 1 || (L.mask !== 0 && NJ && !SC) || (cls === 'assassino' && !NJ && hat !== 'band' && L.mask !== 0);
+  const maskOn = L.mask === 1 || (L.mask !== 0 && NJ && !SC && cls === 'guerreiro') || (cls === 'assassino' && !NJ && hat !== 'band' && L.mask !== 0);
   if (maskOn && !back) { const MK = ramp(L.maskc || (cls === 'assassino' && !NJ ? kc : '#2a2632')); if (side) { col(hx + 4, hy + 9, 10, 3, MK); } else { col(hx, hy + 9, 13, 3, MK); p(hx, hy + 9, 13, 1, MK[3]); p(cx, hy + 10, 1, 2, MK[0]); } }
   if (SC) { const ny = NJ && !back ? hy + 9 : hy + 11;
     if (front) { col(hx - 1, ny, 15, 4, SC); p(hx - 1, ny, 15, 1, SC[3]); p(hx - 1, ny + 3, 15, 1, SC[0]); for (let i = 0; i < 3; i++) p(hx + 2 + i * 4, ny + 1, 2, 1, SC[1]); const t = wav % 2; p(cx + 3, ny + 3, 3, 7 + t, SC[2]); p(cx + 5, ny + 3, 1, 7 + t, SC[1]); p(cx + 3, ny + 3, 1, 6, SC[3]); p(cx + 6, ny + 4, 2, 5 - t, SC[1]); p(cx + 3, ny + 10 + t, 3, 1, SC[0]); }
@@ -174,6 +182,7 @@ function genHeroHD(L, dir, pose, fr) {
     else if (side) { col(cx + 1, ty, 6, 12, SR); p(cx + 1, ty, 6, 1, '#d8c070'); p(cx + 3, ty + 3, 2, 6, L.emb || '#e8c040'); }
     else col(tx - 6, ty + 1, 6, 11, ramp(shade(SR[2], -20))); }
   if (!back) drawWeaponHD(p, L.wpn, wx, wy, wpose, dir, L.wcol || '#d6dce6', fr);
+  if (L.twin && L.wpn === 'dagger' && front && lhx > -99) { const M2 = ramp(L.wcol || '#d6dce6'); p(lhx, lhy, 2, 3, '#2a1e18'); p(lhx - 2, lhy + 3, 6, 1, GD[2]); p(lhx, lhy + 4, 2, 7, M2[2]); p(lhx, lhy + 4, 1, 7, M2[3]); p(lhx + 1, lhy + 11, 1, 1, M2[3]); }
   if (L.glow && !back) { const G0 = L.glow; if (front) { p(hx + 3, hy + 7, 1, 1, '#ffffff'); p(hx + 9, hy + 7, 1, 1, '#ffffff'); } p(cx - 1, ty + 4, 3, 2, G0); }
   return hdCrop(outlineSel(c));
 }

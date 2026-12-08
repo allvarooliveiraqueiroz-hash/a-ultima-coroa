@@ -41,6 +41,8 @@ canvas#c{position:fixed;inset:0;display:block}
 .tmenu{display:flex;flex-direction:column;gap:10px;align-items:center;margin-bottom:5vh;width:min(330px,88vw)}
 .tmenu .b{width:100%;font-size:19px}
 .foot{font-size:13px;opacity:.8;text-align:center}
+.mapwrap{position:relative}.mapwrap canvas{width:100%;max-width:800px;display:block;margin:0 auto;image-rendering:pixelated;border:3px solid #120c18;cursor:grab;touch-action:none}.mapwrap canvas:active{cursor:grabbing}.maptip{display:none;position:absolute;pointer-events:none;background:rgba(26,18,12,.94);border:2px solid #c89a3a;padding:5px 8px;font-size:13px;min-width:150px;z-index:5}.mapbtns{position:absolute;left:18px;top:56px;display:flex;flex-direction:column;gap:4px}.mapbtns .b{min-width:44px;padding:4px 8px}.maplg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:6px;justify-content:center}.maplg i{display:inline-block;width:11px;height:11px;margin-right:5px;border:2px solid #1a1420;vertical-align:-2px}
+.keys{display:grid;gap:4px;margin:8px 0}.krow{display:grid;grid-template-columns:1fr 110px 1fr;align-items:center;gap:8px;padding:3px 6px;background:rgba(255,255,255,.04)}.krow small{opacity:.6;font-size:12px}.kbtn{min-width:100px}.kbtn.wait{background:#ffd040;color:#1a1420;animation:kpulse .6s infinite alternate}@keyframes kpulse{to{filter:brightness(1.3)}}
 /* novo jogo */
 #newg{justify-content:flex-start;background:rgba(14,10,22,.9)}
 .ngh{font-size:clamp(14px,3.6vw,22px);color:var(--gold);text-align:center;margin:8px 0 4px}
@@ -107,6 +109,7 @@ canvas#c{position:fixed;inset:0;display:block}
 .dbox p,.dbox li{font-size:16px;line-height:1.4;margin-bottom:8px}.dbox ul{padding-left:18px}
 .dbtn{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:10px}
 .mbox{width:min(720px,96vw);max-height:90vh;overflow-y:auto;position:relative}
+.mbox:has(#bigmap){width:min(880px,97vw)}
 .mhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
 .mhd h2{font-size:clamp(12px,2.8vw,17px);color:var(--gold)}
 .row{display:flex;align-items:center;gap:10px;background:#1e1730;border:2px solid var(--o);padding:8px;margin-bottom:6px}
@@ -129,6 +132,7 @@ canvas#c{position:fixed;inset:0;display:block}
     <button class="b grn" id="tNew">Novo jogo</button>
     <button class="b blue" id="tArena">Arena das Eras</button>
     <button class="b dk" id="tHelp">Como jogar</button>
+    <button class="b dk" id="tKeys">Controles (teclas)</button>
     <button class="b dk" id="tMute">Som: ligado</button>
     <p class="foot ts">PC: WASD + mouse, Espaço rola, 1-4 habilidades • Celular: arraste e toque nos botões<br>Enter: continuar ou jogo rápido</p>
   </div>
@@ -387,6 +391,68 @@ function musicTick() {
     nextNote += sp; mstep++;
   }
 }
+
+// ==== 00-keys.js ====
+// PROTOTYPE - NOT FOR PRODUCTION
+// ---------- teclas configuráveis (PC) ----------
+// Cada ação tem uma tecla principal que o jogador escolhe e atalhos extras fixos.
+const KEYACT = [
+  ['up', 'Andar para cima', ['KeyW', 'ArrowUp']], ['down', 'Andar para baixo', ['KeyS', 'ArrowDown']],
+  ['left', 'Andar para a esquerda', ['KeyA', 'ArrowLeft']], ['right', 'Andar para a direita', ['KeyD', 'ArrowRight']],
+  ['atk', 'Atacar (segure)', ['KeyJ']], ['roll', 'Rolar / esquivar', ['Space', 'ShiftLeft', 'ShiftRight', 'KeyK']],
+  ['s1', 'Habilidade 1', ['Digit1', 'Numpad1']], ['s2', 'Habilidade 2', ['Digit2', 'Numpad2']], ['s3', 'Habilidade 3', ['Digit3', 'Numpad3']], ['s4', 'Habilidade 4', ['Digit4', 'Numpad4']],
+  ['pow', 'Poder da casa', ['KeyR']], ['pot', 'Poção', ['KeyF']], ['use', 'Interagir / falar', ['KeyE']], ['wolf', 'Companheiro: seguir/ficar', ['KeyQ']],
+  ['map', 'Mapa', ['KeyM']], ['hero', 'Herói e mochila', ['KeyC', 'KeyI', 'Tab']], ['skills', 'Árvore de habilidades', ['KeyH']], ['pause', 'Pausa', ['Escape', 'KeyP']],
+];
+const KEYS_KEY = 'ultima_coroa_teclas';
+let keyMap = {}; try { keyMap = JSON.parse(lsGet(KEYS_KEY) || '{}') || {}; } catch (e) { keyMap = {}; }
+let keyCache = null;
+function keysOf(a) {
+  if (!keyCache) {
+    keyCache = {}; const prim = {}; for (const [id, , def] of KEYACT) prim[id] = keyMap[id] || def[0];
+    const used = new Set(Object.values(prim));
+    for (const [id, , def] of KEYACT) keyCache[id] = [prim[id]].concat(def.slice(1).filter(k => !used.has(k) || k === prim[id]));
+    keyCache.pause = Array.from(new Set(keyCache.pause.concat(['Escape']))); // Esc sempre pausa
+  }
+  return keyCache[a] || [];
+}
+const kp = a => keysOf(a).some(pressed);
+const kh = a => keysOf(a).some(held);
+function keyName(c) {
+  if (!c) return '-'; if (c.startsWith('Key')) return c.slice(3); if (c.startsWith('Digit')) return c.slice(5); if (c.startsWith('Numpad')) return 'Num ' + c.slice(6);
+  return { Space: 'Espaço', ShiftLeft: 'Shift', ShiftRight: 'Shift dir.', ControlLeft: 'Ctrl', ControlRight: 'Ctrl dir.', AltLeft: 'Alt', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Escape: 'Esc', Tab: 'Tab', Enter: 'Enter', Backspace: 'Apagar', CapsLock: 'Caps', Semicolon: 'Ç', Comma: ',', Period: '.', Slash: ';', Quote: '~', BracketLeft: '´', BracketRight: '[', Backslash: ']', Minus: '-', Equal: '=', Backquote: "'" }[c] || c;
+}
+const keyLabel = a => keyName(keysOf(a)[0]);
+function setKey(a, code) {
+  // quem já usava essa tecla como principal fica com a tecla antiga desta ação (troca)
+  const old = keysOf(a)[0];
+  for (const [id, , def] of KEYACT) if (id !== a && (keyMap[id] || def[0]) === code) keyMap[id] = old;
+  keyMap[a] = code; keyCache = null; lsSet(KEYS_KEY, JSON.stringify(keyMap)); refreshKeyLabels();
+}
+function resetKeys() { keyMap = {}; keyCache = null; lsDel(KEYS_KEY); refreshKeyLabels(); }
+function refreshKeyLabels() {
+  for (let i = 0; i < 4; i++) { const e = document.querySelector('#sk' + i + ' .kn'); if (e) e.textContent = keyLabel('s' + (i + 1)); }
+  const r = document.querySelector('#skP .kn'), f = document.querySelector('#skF .kn'); if (r) r.textContent = keyLabel('pow'); if (f) f.textContent = keyLabel('pot');
+}
+let keyWait = null;
+addEventListener('keydown', e => {
+  if (!keyWait) return; e.preventDefault(); e.stopImmediatePropagation();
+  const w = keyWait; keyWait = null;
+  if (e.code !== 'Escape') { setKey(w.a, e.code); sfx('click'); } w.done();
+}, true);
+/** Tela de controles: clique numa ação e aperte a tecla nova. */
+function keysModal(b) {
+  b.innerHTML = `<p>Clique numa ação e aperte a tecla que quiser. <b>Esc</b> cancela. Se a tecla já era de outra ação, as duas trocam.</p>
+  <div class="keys">${KEYACT.map(([id, n]) => `<div class="krow"><span>${n}</span><button class="b dk kbtn" data-key="${id}">${keyLabel(id)}</button><small>${keysOf(id).slice(1).map(keyName).join(' • ')}</small></div>`).join('')}</div>
+  <p style="font-size:13px;opacity:.85">Mouse: clique esquerdo ataca e mira • clique direito usa a habilidade 1.</p>
+  <div class="bs" style="justify-content:center"><button class="b red" id="kReset">Voltar ao padrão</button></div>`;
+  b.querySelectorAll('[data-key]').forEach(x => x.onclick = () => {
+    b.querySelectorAll('[data-key]').forEach(y => y.classList.remove('wait')); x.classList.add('wait'); x.textContent = 'Aperte...';
+    keyWait = { a: x.dataset.key, done: () => keysModal(b) };
+  });
+  $('kReset').onclick = () => { resetKeys(); sfx('click'); keysModal(b); };
+}
+function openKeys() { keyWait = null; openModal('Controles do PC', keysModal); }
 
 // ==== 01-data.js ====
 // PROTOTYPE - NOT FOR PRODUCTION
@@ -1252,11 +1318,19 @@ const HERO_OUT = {
 const NINJA_OUT = { body: '#2e2a38', legs: '#24202c', boots: '#16141c', tab: 0, paul: 1, gold: 0, robe: 0, cowl: 0, sash: 1, mask: 0, bracer: 1 };
 // cada classe tem a sua armadura ninja: dá para reconhecer de longe
 const NINJA_CLS = {
-  guerreiro: { body: '#302b3c', legs: '#25202e', heavy: 1 },
-  arqueiro: { body: '#28342a', legs: '#1e2820', boots: '#18140f', paul: 0, quiver: 1, light: 1 },
-  mago: { body: '#2c2248', legs: '#221a38', robe: 1, paul: 0, rune: 1 },
-  assassino: { body: '#1c1a24', legs: '#17151d', boots: '#0e0c12', paul: 0, light: 1 },
-  paladino: { body: '#3c3846', legs: '#2a2632', gold: 1, heavy: 1 },
+  guerreiro: { body: '#2e2a38', legs: '#24202c', boots: '#16141c', heavy: 1, steel: 1 },
+  arqueiro: { body: '#6a4628', legs: '#3a4a2a', boots: '#3a2a1c', paul: 0, quiver: 1, light: 0, cloak: '#2f5e2c', ranger: 1 },
+  mago: { body: '#22306a', legs: '#1a2450', boots: '#1a1428', robe: 1, paul: 0, rune: 1, sleeves: 1, collar: 1, bracer: 0 },
+  assassino: { body: '#17151d', legs: '#121018', boots: '#0a090e', paul: 0, light: 1, wraps: 1 },
+  paladino: { body: '#dcd6ca', legs: '#a8a296', boots: '#6a5a44', gold: 1, heavy: 1, holy: 1 },
+};
+// visual padrão de cada classe no estilo anime (o guerreiro é o herói da foto)
+const NJ_LOOK = {
+  guerreiro: { wpn: 'katana', scarf: 1, scarfc: '#d8282c', accent: '#d0202c', eye: '#e01828', capec: '#5a1420' },
+  arqueiro: { wpn: 'bow', scarf: 1, scarfc: '#3e7a34', accent: '#6ac040', eye: '#38c050', capec: '#2a5426', cape: 1 },
+  mago: { wpn: 'staff', scarf: 0, accent: '#40b0f0', eye: '#40d8ff', capec: '#1a2450' },
+  assassino: { wpn: 'dagger', twin: 1, scarf: 1, scarfc: '#7a36d0', accent: '#a050f0', eye: '#c070ff', mask: 1, hat: 'hood', hoodc: '#1e1a28', capec: '#24203a' },
+  paladino: { wpn: 'hammer', shield: 1, scarf: 0, accent: '#f0c040', eye: '#f0b030', capec: '#2a4a9a', shc: '#2a4a9a', cape: 1 },
 };
 /** Contorno seletivo 16-bit: cada borda usa um tom escuro da cor vizinha (alpha 254 marca contorno). */
 function outlineSel(c) {
@@ -1453,7 +1527,7 @@ const HD_FEET = 45, HD_W = 48, HD_H = 47;
 function genHeroHD(L, dir, pose, fr) {
   const sc = L.s || 1, [c, g] = mkCv(Math.ceil(HD_W * sc) + 2, Math.ceil(HD_H * sc) + 2), p = painter(g, sc, 1, 1);
   const NJ = !!L.ninja, cls = L.cls || 'guerreiro';
-  const base = NJ ? Object.assign({}, HD_OUT[cls] || HD_OUT.guerreiro, NINJA_OUT, NINJA_CLS[cls] || {}, { plate: 0, tab: 0, cowl: 0, strap: 0 }) : (HD_OUT[cls] || HD_OUT.guerreiro);
+  const base = NJ ? Object.assign({}, HD_OUT[cls] || HD_OUT.guerreiro, NINJA_OUT, NINJA_CLS[cls] || {}, { plate: 0, tab: 0, cowl: 0, strap: 0 }, NINJA_CLS[cls] && NINJA_CLS[cls].cloak ? { cowl: NINJA_CLS[cls].cloak } : {}) : (HD_OUT[cls] || HD_OUT.guerreiro);
   const O = Object.assign({}, base, L.body ? { body: L.body } : {}, L.legs ? { legs: L.legs } : {}, L.boots ? { boots: L.boots } : {});
   if (L.bare) O.plate = 0, O.tab = 0, O.paul = 0;
   const kc = L.emb || '#c83a3a', kd = L.trim || shade(kc, -40), RED = ramp(L.accent || '#d0202c'), TR = O.gold ? ramp('#f0c840') : NJ ? RED : ramp(kc);
@@ -1486,13 +1560,14 @@ function genHeroHD(L, dir, pose, fr) {
   // ---- braço de trás (vista de lado) ----
   const AR = L.bare ? SK : L.body ? ramp(shade(L.body, 6)) : NJ ? ramp(shade(O.body, 8)) : O.plate ? ramp(O.gold ? '#d8d0b0' : '#7c8694') : BD;
   const glove = NJ ? '#1e1a24' : O.bracer ? '#5a3a22' : O.plate ? (O.gold ? '#c8b880' : '#6a7484') : SK[2];
-  const armV = (x, y, h, R, dark) => { const RR = dark ? ramp(shade(R[2], -18)) : R; col(x, y, 4, h, RR); p(x, y + h - 3, 4, 1, NJ ? (O.gold ? GD[1] : RED[1]) : O.bracer ? '#3e2a18' : RR[0]); p(x, y + h, 4, 2, glove); p(x, y + h, 1, 1, shade(glove, 30)); if (!NJ && !O.plate && !O.bracer) p(x + 1, y + h + 1, 2, 1, SK[1]); };
+  const armV = (x, y, h, R, dark) => { const RR = dark ? ramp(shade(R[2], -18)) : R; col(x, y, 4, h, RR); if (O.wraps) for (let i = 0; i < 3; i++) p(x, y + 3 + i * 2, 4, 1, shade(RR[2], 34));
+    if (O.sleeves) { col(x - 1, y + h - 4, 6, 4, RR); p(x - 1, y + h - 1, 6, 1, GD[2]); p(x - 1, y + h - 4, 6, 1, RR[3]); p(x, y + h, 4, 2, SK[2]); return; } p(x, y + h - 3, 4, 1, NJ ? (O.gold ? GD[1] : RED[1]) : O.bracer ? '#3e2a18' : RR[0]); p(x, y + h, 4, 2, glove); p(x, y + h, 1, 1, shade(glove, 30)); if (!NJ && !O.plate && !O.bracer) p(x + 1, y + h + 1, 2, 1, SK[1]); };
   if (side) armV(cx - 1 - (pose === 'w' ? [0, 1, 0, -1][fr] : 0), ty + 1, 8, AR, true);
   // ---- pernas / manto ----
   if (O.robe) {
     const R = ramp(O.body), st = pose === 'w' ? [0, 1, 0, -1][fr] : 0;
     for (let y = ly - 1; y <= HD_FEET - 1; y++) { const k = y - ly + 1, w = side ? 10 + Math.floor(k / 3) : 13 + Math.floor(k / 2), x0 = cx - Math.floor(w / 2) + (side ? st : 0); col(x0, y, w, 1, R); }
-    const hw = side ? 13 : 18; p(cx - Math.floor(hw / 2), HD_FEET - 1, hw, 1, cls === 'mago' && !NJ ? GD[2] : TR[1]); if (front) { p(cx, ly - 1, 1, HD_FEET - ly, cls === 'mago' && !NJ ? GD[2] : TR[2]); }
+    const hw = side ? 13 : 18; p(cx - Math.floor(hw / 2), HD_FEET - 1, hw, 1, cls === 'mago' ? GD[2] : TR[1]); if (front) { p(cx - 1, ly - 1, 3, HD_FEET - ly, cls === 'mago' ? GD[1] : TR[2]); p(cx, ly - 1, 1, HD_FEET - ly, cls === 'mago' ? GD[3] : TR[2]); if (NJ && cls === 'mago') for (let k = 0; k < 3; k++) { p(cx - 5, ly + 3 + k * 4, 1, 1, RED[3]); p(cx + 5, ly + 5 + k * 4, 1, 1, RED[3]); } }
     p(cx - 4 + (pose === 'w' && fr === 1 ? 1 : 0), HD_FEET, 3, 1, BT[1]); p(cx + 2 - (pose === 'w' && fr === 3 ? 1 : 0), HD_FEET, 3, 1, BT[1]);
   } else {
     const leg = (x, top, R, lift) => { const bot = HD_FEET - lift, h = bot - top + 1; col(x, top, 5, h - 4, R); if (NJ || O.plate) { p(x, top + 3, 5, 2, shade(R[2], 30)); p(x + 1, top + 3, 2, 1, shade(R[2], 60)); } col(x, bot - 4, 5, 4, BT); p(x, bot - 4, 5, 1, NJ ? (O.gold ? GD[1] : RED[1]) : BT[3]); p(x, bot, 6, 1, BT[0]); if (NJ) for (let i = 0; i < 2; i++) p(x + 1, top + 6 + i * 2, 3, 1, shade(R[2], -22)); };
@@ -1519,7 +1594,13 @@ function genHeroHD(L, dir, pose, fr) {
     if (O.rune && !back) { const gl = (fr + bob) % 2 ? RED[3] : RED[2]; p(cx - 1, ty + 5, 3, 1, gl); p(cx - 2, ty + 6, 1, 1, gl); p(cx + 2, ty + 6, 1, 1, gl); p(cx - 1, ty + 7, 3, 1, gl); p(cx, ty + 6, 1, 1, '#ffffff'); }
   } else if (cls === 'arqueiro' || O.strap) { p(tx, ty, tw, 1, BD[3]); if (!back) { for (let i = 0; i < 9; i++) p((side ? tx + 6 : tx + tw - 2) - i, ty + i, 1, 1, '#4a2e18'); p(side ? tx + 2 : cx - 1, ty + 4, 2, 2, GD[2]); } else for (let i = 0; i < 9; i++) p(tx + 2 + i, ty + i, 1, 1, '#4a2e18'); }
   else if (cls === 'mago') { if (!back) { p(cx - 1, ty, 3, 11, GD[1]); p(cx, ty, 1, 11, GD[3]); p(cx - 3, ty + 1, 2, 1, BD[3]); p(cx + 2, ty + 1, 2, 1, BD[3]); } p(tx, ty, tw, 1, BD[3]); }
-  if (O.cowl && !NJ) { const CW = ramp(O.cowl); if (!side) { col(tx - 1, ty - 1, tw + 2, 4, CW); for (let i = 0; i < 3; i++) p(cx - 1 + i - 1, ty + 3 + i, 3 - i, 1, CW[1]); } else col(tx - 1, ty - 1, tw + 1, 4, CW); }
+  if (O.cowl) { const CW = ramp(O.cowl); if (!side) { col(tx - 1, ty - 1, tw + 2, 4, CW); for (let i = 0; i < 3; i++) p(cx - 1 + i - 1, ty + 3 + i, 3 - i, 1, CW[1]); } else col(tx - 1, ty - 1, tw + 1, 4, CW); }
+  if (NJ && !back) {
+    if (O.steel && front) { p(tx, ty + 1, tw, 1, '#8a94a4'); for (const ox of [-5, 2]) p(cx + ox, ty + 4, 4, 1, '#6a7484'); p(cx - 1, ty + 1, 3, 1, RED[2]); }
+    if (O.holy) { const WH = ramp('#f4f0e6'); if (front) { col(cx - 3, ty + 2, 7, 15, WH); p(cx - 3, ty + 2, 1, 15, GD[2]); p(cx + 3, ty + 2, 1, 15, GD[1]); p(cx - 3, ty + 16, 7, 1, GD[1]); p(cx - 1, ty + 4, 3, 1, GD[2]); p(cx, ty + 3, 1, 4, GD[3]); p(cx - 2, ty + 5, 5, 1, GD[2]); p(tx, ty + 1, tw, 1, GD[2]); } else if (side) { col(tx + 3, ty + 2, 4, 15, WH); p(tx + 3, ty + 2, 1, 15, GD[2]); } }
+    if (O.ranger) { for (let i = 0; i < 10; i++) p((side ? tx + 7 : tx + tw - 2) - i, ty + i, 1, 1, '#3a2414'); if (front) { p(tx + 1, ty + 2, 2, 5, shade(B2, 20)); p(cx - 1, ty + 3, 2, 2, GD[2]); } }
+  }
+  if (O.collar && !back && NJ) { if (front) { p(cx - 5, ty - 2, 3, 4, GD[1]); p(cx + 3, ty - 2, 3, 4, GD[1]); p(cx - 5, ty - 2, 1, 4, GD[3]); p(cx - 4, ty - 2, 2, 3, BD[1]); p(cx + 3, ty - 2, 2, 3, BD[0]); } else if (side) p(cx - 3, ty - 2, 4, 4, GD[1]); }
   // cinto / faixa
   p(tx, ty + 8, tw, 2, '#3a2618'); p(tx, ty + 8, tw, 1, '#5a3e26'); if (!back) { p(cx - 1 + (side ? 2 : 0), ty + 8, 3, 2, GD[2]); p(cx + (side ? 2 : 0), ty + 8, 1, 1, GD[3]); }
   if (O.sash) { const SR = NJ ? (O.gold ? ramp('#f0c840') : RED) : KC; p(tx, ty + 8, tw, 2, SR[1]); p(tx, ty + 8, tw, 1, SR[2]); if (!back) { const kx = cx + (side ? -4 : 3); p(kx, ty + 8, 3, 2, SR[3]); p(kx, ty + 10, 2, 5 + (wav % 2), SR[1]); p(kx + 2, ty + 10, 1, 4 - (wav % 2), SR[0]); } }
@@ -1528,7 +1609,7 @@ function genHeroHD(L, dir, pose, fr) {
     const pd = (x, flip) => { col(x, ty - 1, 5 + big, 4 + big, PR, flip); p(x, ty + 3 + big, 5 + big, 1, PT); p(x + (flip ? 2 : 1), ty - 1, 2, 1, shade(PR[3], 30)); if (big) p(x + (flip ? 1 : 2), ty + 1, 2, 1, PR[0]); };
     if (!side) { pd(tx - 3 - big, false); pd(tx + tw - 2, true); } else pd(cx - 3, false); }
   // ---- braços e arma ----
-  let wx = 0, wy = 0, wpose = 0;
+  let wx = 0, wy = 0, wpose = 0, lhx = -99, lhy = 0;
   const atk = pose === 'a';
   if (side) {
     const sw = pose === 'w' ? [0, -1, 0, 1][fr] : 0;
@@ -1537,7 +1618,7 @@ function genHeroHD(L, dir, pose, fr) {
     else { armV(cx - 1 + sw, ty + 1, 8, AR); wx = cx + sw + 1; wy = ty + 10; }
   } else {
     const s1 = pose === 'w' ? [0, 1, 0, -1][fr] : 0, ax = tx - 4, bx = tx + tw;
-    armV(ax, ty + 1 + s1, 8, back ? ramp(shade(AR[2], -15)) : AR);
+    armV(ax, ty + 1 + s1, 8, back ? ramp(shade(AR[2], -15)) : AR); lhx = ax + 1; lhy = ty + 11 + s1;
     if (atk && fr === 0) { col(bx, ty - 5, 4, 7, AR); p(bx, ty - 7, 4, 2, glove); wx = bx + 1; wy = ty - 7; wpose = 1; }
     else if (atk) { col(bx, ty + 1, 7, 4, ramp(shade(AR[2], -6))); p(bx + 7, ty + 1, 3, 4, glove); wx = bx + 8; wy = ty + 2; wpose = 2; }
     else { armV(bx, ty + 1 - s1, 8, ramp(shade(AR[2], -10))); wx = bx + 1; wy = ty + 10 - s1; }
@@ -1586,7 +1667,7 @@ function genHeroHD(L, dir, pose, fr) {
     if (hat === 'horn') { const HN = ['#a89878', '#d8c8a0', '#f0e8d0']; for (let k = 0; k < 6; k++) { p(hx - 2 - Math.floor(k / 2), hy - 3 - k, 2, 1, HN[k > 3 ? 2 : 1]); if (!side) p(hx + 13 + Math.floor(k / 2), hy - 3 - k, 2, 1, HN[k > 3 ? 2 : 0]); } } }
   else if (hat === 'wiz') { const M = ramp(L.headc && L.headc[0] === '#' ? L.headc : '#4a3a8a'); col(hx - 4, hy + 1, 21, 2, M); p(hx - 4, hy + 2, 21, 1, M[0]); col(hx, hy - 4, 13, 5, M); col(hx + 2, hy - 8, 9, 4, M); col(hx + 3, hy - 11, 7, 3, M); col(hx + 5, hy - 13, 5, 2, M); p(hx + 9, hy - 14, 3, 2, M[1]); p(hx + 11, hy - 13, 2, 1, M[1]); p(hx, hy - 1, 13, 2, GD[1]); p(hx, hy - 1, 13, 1, GD[2]); p(cx - 1, hy - 1, 3, 2, kc); p(hx + 4, hy - 9, 1, 1, '#fff0a0'); }
   else if (hat === 'hood') { const A = ramp(L.hoodc || L.headc || (O.cowl ? O.cowl : '#2a2632')); col(hx - 2, hy - 3, 17, 5, A); p(hx + 1, hy - 4, 11, 1, A[2]); col(hx - 2, hy + 2, 3, 11, A); col(hx + 12, hy + 2, 3, 11, A, true); if (back) col(hx - 2, hy - 3, 17, 16, A); else if (side) { col(hx - 2, hy - 3, 9, 15, A); } else { p(hx + 1, hy + 2, 11, 1, A[0]); } }
-  else if (hat === 'band' || (!hat && (NJ || (cls === 'assassino' && (hs === 'spiky' || hs === 'pony')) || (cls === 'guerreiro' && hs === 'spiky')))) {
+  else if (hat === 'band' || (!hat && ((NJ && (cls === 'guerreiro' || cls === 'assassino')) || (cls === 'assassino' && (hs === 'spiky' || hs === 'pony')) || (cls === 'guerreiro' && hs === 'spiky')))) {
     const BB = ramp(L.bandc || (NJ ? '#34303e' : L.scarfc || kc));
     p(hx - 1, hy + 1, 15, 2, BB[2]); p(hx - 1, hy + 2, 15, 1, BB[1]);
     if (front) { p(cx - 3, hy + 1, 7, 2, '#b8c0cc'); p(cx - 2, hy + 1, 3, 1, '#ffffff'); p(cx - 1, hy + 2, 3, 1, '#7a8494'); p(cx - 3, hy + 1, 1, 2, '#5a6474'); p(cx + 3, hy + 1, 1, 2, '#5a6474'); }
@@ -1594,10 +1675,11 @@ function genHeroHD(L, dir, pose, fr) {
     const tx0 = side ? hx - 2 : back ? cx - 1 : hx + 13; for (let i = 0; i < 6; i++) { const yy = hy + 2 + Math.round(Math.sin((i + wav * 1.5) * 0.8)) + Math.floor(i / 2); p(side ? tx0 - i : back ? tx0 - 2 + (i % 2) * 3 : tx0 + Math.floor(i / 2), yy, side || !back ? 1 : 2, 2, BB[i % 2 ? 1 : 2]); }
     if (front && hs === 'spiky') for (const [ox, d] of [[2, 3], [8, 2]]) for (let k = 0; k < d; k++) p(hx + ox + k, hy + 2 + k, 2, 1, HR[2]);
   }
+  else if (!hat && cls === 'mago') { p(hx, hy + 1, 13, 1, GD[2]); p(hx, hy + 2, 13, 1, GD[0]); if (!back) { p(cx - 1, hy, 3, 3, GD[2]); p(cx, hy + 1, 1, 1, L.eye || '#40d8ff'); } }
   else if (!hat && cls === 'paladino') { p(hx, hy + 1, 13, 1, GD[2]); if (!back) { p(cx - 1, hy, 3, 2, kc); p(cx, hy, 1, 1, GD[3]); } }
   else if (!hat && cls === 'arqueiro') { const BH = ramp(shade(kc, -10)); p(hx - 1, hy + 1, 15, 1, BH[1]); if (!back) p(hx, hy + 1, 10, 1, BH[2]); p(side ? hx - 2 : hx + 12, hy - 3, 1, 4, '#e8e0d0'); p(side ? hx - 3 : hx + 13, hy - 6, 1, 4, kc); }
   // máscara e cachecol na frente
-  const maskOn = L.mask === 1 || (L.mask !== 0 && NJ && !SC) || (cls === 'assassino' && !NJ && hat !== 'band' && L.mask !== 0);
+  const maskOn = L.mask === 1 || (L.mask !== 0 && NJ && !SC && cls === 'guerreiro') || (cls === 'assassino' && !NJ && hat !== 'band' && L.mask !== 0);
   if (maskOn && !back) { const MK = ramp(L.maskc || (cls === 'assassino' && !NJ ? kc : '#2a2632')); if (side) { col(hx + 4, hy + 9, 10, 3, MK); } else { col(hx, hy + 9, 13, 3, MK); p(hx, hy + 9, 13, 1, MK[3]); p(cx, hy + 10, 1, 2, MK[0]); } }
   if (SC) { const ny = NJ && !back ? hy + 9 : hy + 11;
     if (front) { col(hx - 1, ny, 15, 4, SC); p(hx - 1, ny, 15, 1, SC[3]); p(hx - 1, ny + 3, 15, 1, SC[0]); for (let i = 0; i < 3; i++) p(hx + 2 + i * 4, ny + 1, 2, 1, SC[1]); const t = wav % 2; p(cx + 3, ny + 3, 3, 7 + t, SC[2]); p(cx + 5, ny + 3, 1, 7 + t, SC[1]); p(cx + 3, ny + 3, 1, 6, SC[3]); p(cx + 6, ny + 4, 2, 5 - t, SC[1]); p(cx + 3, ny + 10 + t, 3, 1, SC[0]); }
@@ -1612,6 +1694,7 @@ function genHeroHD(L, dir, pose, fr) {
     else if (side) { col(cx + 1, ty, 6, 12, SR); p(cx + 1, ty, 6, 1, '#d8c070'); p(cx + 3, ty + 3, 2, 6, L.emb || '#e8c040'); }
     else col(tx - 6, ty + 1, 6, 11, ramp(shade(SR[2], -20))); }
   if (!back) drawWeaponHD(p, L.wpn, wx, wy, wpose, dir, L.wcol || '#d6dce6', fr);
+  if (L.twin && L.wpn === 'dagger' && front && lhx > -99) { const M2 = ramp(L.wcol || '#d6dce6'); p(lhx, lhy, 2, 3, '#2a1e18'); p(lhx - 2, lhy + 3, 6, 1, GD[2]); p(lhx, lhy + 4, 2, 7, M2[2]); p(lhx, lhy + 4, 1, 7, M2[3]); p(lhx + 1, lhy + 11, 1, 1, M2[3]); }
   if (L.glow && !back) { const G0 = L.glow; if (front) { p(hx + 3, hy + 7, 1, 1, '#ffffff'); p(hx + 9, hy + 7, 1, 1, '#ffffff'); } p(cx - 1, ty + 4, 3, 2, G0); }
   return hdCrop(outlineSel(c));
 }
@@ -1940,8 +2023,9 @@ function playerLook(o) {
   const K = KING[o.k], C = CLS[o.c], it = o.it, r = o.rank || 0;
   const L = { hero: 1, cls: o.c, skin: o.skin, hair: o.hair, hairS: o.hairS || 'short', tunic: C.look.tunic || K.color, trim: K.dark, pants: '#4a3a2e', head: r >= 6 ? 'crown' : C.look.head, headc: C.look.headc, wpn: C.wpn, wcol: it && it.r >= 2 ? RAR[it.r].c : '#d6dce6', shield: C.shield, shc: K.dark, emb: K.color, cape: r >= 3 ? 1 : 0, capec: K.dark, plume: r >= 4 && !o.ninja ? K.color : 0, ninja: o.ninja ? 1 : 0, accent: o.accent, fem: o.fem ? 1 : 0, scarf: o.scarf ? 1 : 0, scarfc: o.scarfc || '#d8282c' };
   if (o.c === 'mago') L.wcol = it && it.r >= 2 ? RAR[it.r].c : '#7ae0ff';
-  if (o.ninja && (o.c === 'guerreiro' || o.c === 'assassino')) L.wpn = 'katana';
-  if (o.ninja) { L.shield = 0; L.capec = '#5a1420'; }
+  if (o.ninja) { const NP = NJ_LOOK[o.c] || NJ_LOOK.guerreiro; L.shield = 0; L.plume = 0;
+    for (const k of ['wpn', 'eye', 'capec', 'shield', 'shc', 'mask', 'hat', 'hoodc', 'twin']) if (NP[k] != null) L[k] = NP[k];
+    if (!o.accent) L.accent = NP.accent; if (!o.scarfc) L.scarfc = NP.scarfc || L.scarfc; L.scarf = o.scarf && NP.scarf ? 1 : 0; if (NP.cape) L.cape = 1; }
   const F = o.outfit; // guarda-roupa: cada peça escolhida sobrepõe o padrão da classe
   if (F) { ['body', 'legs', 'boots', 'accent', 'scarfc', 'capec', 'eye', 'bandc', 'hoodc', 'maskc', 'emb', 'trim'].forEach(k => { if (F[k]) L[k] = F[k]; });
     if (F.hat && F.hat !== 'auto') L.hat = F.hat; if (F.mask != null) L.mask = F.mask; if (F.cape != null) L.cape = F.cape; if (F.shield != null && !C.ranged) L.shield = F.shield;
@@ -2021,7 +2105,7 @@ function houseHit(e, crit) {
 }
 function critRoll() { return rng() < pCrit(); }
 /** Cor de destaque do herói: detalhe do figurino, rubro ninja ou cor da casa. */
-function heroAccent() { return S.outfit && S.outfit.accent ? S.outfit.accent : S.ninja ? '#ff3a4a' : KING[S.kingdom].color; }
+function heroAccent() { return S.outfit && S.outfit.accent ? S.outfit.accent : S.ninja ? (NJ_LOOK[S.cls] || NJ_LOOK.guerreiro).accent : KING[S.kingdom].color; }
 function pDamage(e, mult, o) {
   fx({ k: 'hit', x: e.x + rand(-2, 2), y: e.y - 8 + rand(-2, 2), life: 0.16, c: heroAccent(), a: rng() * TAU });
   o = o || {}; let d = pAtk() * (mult || 1) * (1 + (P.buffT > 0 ? P.buffDmg : 0)); let crit = critRoll() || (S.cls === 'assassino' && e.ai && !e.alert);
@@ -2927,7 +3011,7 @@ function freeWolf() {
 // ---------- herói ----------
 function inputVec() {
   let mx = 0, my = 0;
-  if (held('KeyA') || held('ArrowLeft')) mx--; if (held('KeyD') || held('ArrowRight')) mx++; if (held('KeyW') || held('ArrowUp')) my--; if (held('KeyS') || held('ArrowDown')) my++;
+  if (kh('left')) mx--; if (kh('right')) mx++; if (kh('up')) my--; if (kh('down')) my++;
   if (touch.on) { mx = touch.dx; my = touch.dy; }
   const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; } return [mx, my];
 }
@@ -2958,14 +3042,14 @@ function updPlayer(dt) {
   if (tileAt(P.x, P.y) === T.LAVA && G.t % 0.5 < dt) hurt(P, P.mhp * 0.06, null, { dot: 1 });
   // ações
   if (G.paused) return;
-  const atkHeld = (mouse.down && lastInput === 'mouse') || held('KeyJ') || touch.btn.atk;
+  const atkHeld = (mouse.down && lastInput === 'mouse') || kh('atk') || touch.btn.atk;
   if (atkHeld) playerAttack();
-  if (pressed('Space') || pressed('ShiftLeft') || pressed('ShiftRight') || pressed('KeyK') || touch.btn.roll === 1) playerRoll(mx, my);
-  for (let i = 0; i < 4; i++) if (pressed('Digit' + (i + 1)) || pressed('Numpad' + (i + 1)) || touch.btn['s' + i] === 1) useSkill(i);
+  if (kp('roll') || touch.btn.roll === 1) playerRoll(mx, my);
+  for (let i = 0; i < 4; i++) if (kp('s' + (i + 1)) || touch.btn['s' + i] === 1) useSkill(i);
   if (pressed('Mouse2')) useSkill(0);
-  if (pressed('KeyR') || touch.btn.pow === 1) kingPower();
-  if (pressed('KeyF') || touch.btn.pot === 1) usePotion();
-  if ((pressed('KeyQ') || touch.btn.wolf === 1) && S.wolf.has) { S.wolf.cmd = S.wolf.cmd === 'stay' ? 'follow' : 'stay'; txt(P.x, P.y - 26, S.wolf.cmd === 'stay' ? S.wolf.name + ': ficar' : S.wolf.name + ': atacar!', '#c8d8ff'); sfx('click'); }
+  if (kp('pow') || touch.btn.pow === 1) kingPower();
+  if (kp('pot') || touch.btn.pot === 1) usePotion();
+  if ((kp('wolf') || touch.btn.wolf === 1) && S.wolf.has) { S.wolf.cmd = S.wolf.cmd === 'stay' ? 'follow' : 'stay'; txt(P.x, P.y - 26, S.wolf.cmd === 'stay' ? S.wolf.name + ': ficar' : S.wolf.name + ': atacar!', '#c8d8ff'); sfx('click'); }
   for (const k in touch.btn) if (touch.btn[k] === 1 && (k !== 'use' || G.mode !== 'world')) touch.btn[k] = 2;
 }
 // ---------- mundo ----------
@@ -3009,7 +3093,7 @@ function updWorld(dt) {
     if (p.type === 'cave') near(p.x, p.y, 24, st.cleared ? 'Caverna (limpa)' : 'Entrar na caverna', () => enterCave(p));
   }
   if (G.trapped) near(G.trapped.x, G.trapped.y, 22, 'Soltar ' + PET().a + ' ' + petN(), () => freeWolf());
-  if (G.prompt && (pressed('KeyE') || touch.btn.use === 1)) { touch.btn.use = 2; sfx('click'); G.prompt.fn(); }
+  if (G.prompt && (kp('use') || touch.btn.use === 1)) { touch.btn.use = 2; sfx('click'); G.prompt.fn(); }
   if (touch.btn.use === 1) touch.btn.use = 2;
 }
 function spawnPack() {
@@ -3425,42 +3509,69 @@ function mapFrame(g, W, H) {
 function drawBigMap(c) {
   if (!WORLD) return; const g = c.getContext('2d'), W = c.width, H = c.height; g.imageSmoothingEnabled = false;
   if (!WORLD.art) WORLD.art = buildMapArt(WORLD);
-  g.drawImage(WORLD.art, 0, 0, W, H);
-  const kx = W / WW, ky = H / WH, blink = Math.floor(animT * 3) % 2;
+  const V = mapView, vw = WW / V.z, vh = WH / V.z; V.x = clamp(V.x, 0, WW - vw); V.y = clamp(V.y, 0, WH - vh);
+  g.fillStyle = '#284f84'; g.fillRect(0, 0, W, H); g.drawImage(WORLD.art, V.x * MAPK, V.y * MAPK, vw * MAPK, vh * MAPK, 0, 0, W, H);
+  const kx = W / vw, ky = H / vh, blink = Math.floor(animT * 3) % 2, X = t => (t - V.x) * kx, Y = t => (t - V.y) * ky;
   // névoa de guerra: pergaminho velho com hachuras
   if (!WORLD.fogArt || WORLD.fogN !== WORLD.explored.reduce((a, b) => a + b, 0)) {
     const [fc, fg] = WORLD.fogArt ? [WORLD.fogArt, WORLD.fogArt.getContext('2d')] : mkCv(WW * MAPK, WH * MAPK); WORLD.fogArt = fc; WORLD.fogN = WORLD.explored.reduce((a, b) => a + b, 0);
     fg.clearRect(0, 0, fc.width, fc.height);
     for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) { if (WORLD.explored[y * WW + x]) continue; const e = (WORLD.explored[y * WW + x - 1] || WORLD.explored[y * WW + x + 1] || WORLD.explored[(y - 1) * WW + x] || WORLD.explored[(y + 1) * WW + x]); const v = mapHash(x, y); fg.fillStyle = e ? `rgba(210,186,140,${0.55 + v * 0.15})` : `rgb(${200 + v * 20 | 0},${176 + v * 18 | 0},${128 + v * 14 | 0})`; fg.fillRect(x * MAPK, y * MAPK, MAPK, MAPK); if (!e && (x + y) % 4 === 0) { fg.fillStyle = 'rgba(120,90,50,.25)'; fg.fillRect(x * MAPK, y * MAPK + 3, MAPK, 1); } }
   }
-  g.drawImage(WORLD.fogArt, 0, 0, W, H);
+  g.drawImage(WORLD.fogArt, V.x * MAPK, V.y * MAPK, vw * MAPK, vh * MAPK, 0, 0, W, H);
   // nomes das regiões (reinos) em letra grande e transparente
-  for (const r of WORLD.regLabels || []) { const K = r.r < KING.length ? KING[r.r] : TIDE; if (!WORLD.explored[Math.round(r.y) * WW + Math.round(r.x)] && r.r !== S.kingdom) continue; g.globalAlpha = 0.8; mapLabel(g, K.name.toUpperCase(), r.x * kx, r.y * ky, 22, mix(K.color, '#ffffff', 0.25)); g.globalAlpha = 1; }
+  for (const r of WORLD.regLabels || []) { const K = r.r < KING.length ? KING[r.r] : TIDE; if (!WORLD.explored[Math.round(r.y) * WW + Math.round(r.x)] && r.r !== S.kingdom) continue; g.globalAlpha = 0.8; mapLabel(g, K.name.toUpperCase(), X(r.x), Y(r.y), 22, mix(K.color, '#ffffff', 0.25)); g.globalAlpha = 1; }
   // cidadela
-  if (S.tide) { const x = WORLD.citadel.x / TS * kx, y = WORLD.citadel.y / TS * ky; mapCastle(g, x, y, TIDE, true, blink); mapLabel(g, CITADEL.n, x, y + 18, 11, '#a8eaff', '#80f0ff'); }
+  if (S.tide) { const x = X(WORLD.citadel.x / TS), y = Y(WORLD.citadel.y / TS); mapCastle(g, x, y, TIDE, true, blink); mapLabel(g, CITADEL.n, x, y + 18, 11, '#a8eaff', '#80f0ff'); }
   // cidades
   for (const ct of WORLD.cities) {
-    const x = ct.cx * kx, y = ct.cy * ky, own = S.owners[ct.i], K = OWNC(own), cap = CITIES[ct.i].cap, th = S.threats.some(t => t.city === ct.i) && blink;
+    const x = X(ct.cx), y = Y(ct.cy), own = S.owners[ct.i], K = OWNC(own), cap = CITIES[ct.i].cap, th = S.threats.some(t => t.city === ct.i) && blink;
     if (own === S.kingdom) { g.fillStyle = 'rgba(255,224,96,.22)'; g.beginPath(); g.arc(x, y, cap ? 18 : 13, 0, Math.PI * 2); g.fill(); }
     mapCastle(g, x, y, K, cap, th);
     mapLabel(g, CITIES[ct.i].n, x, y + (cap ? 16 : 13), cap ? 12 : 11, own === S.kingdom ? '#ffe890' : '#ffffff', K.color);
   }
   // pontos de interesse
   for (const p of WORLD.pois) {
-    if (!WORLD.explored[p.ty * WW + p.tx] || p.type === 'den') continue; const st = S.pois[p.id] || {}, x = p.tx * kx, y = p.ty * ky;
+    if (!WORLD.explored[p.ty * WW + p.tx] || p.type === 'den') continue; const st = S.pois[p.id] || {}, x = X(p.tx), y = Y(p.ty);
     const done = st.cleared || st.used || st.opened, col = done ? '#6a6670' : p.type === 'cave' ? '#c08060' : p.type === 'shrine' ? '#80f0ff' : p.type === 'camp' ? '#ff6a3a' : p.type === 'ruin' ? '#ffd040' : null; if (!col) continue;
     g.fillStyle = '#1a1420'; g.fillRect(x - 4, y - 4, 9, 9); g.fillStyle = col; g.fillRect(x - 3, y - 3, 7, 7); g.fillStyle = shade(col, 60); g.fillRect(x - 3, y - 3, 3, 2);
     if (p.type === 'camp' && !done) { g.fillStyle = '#ffe060'; g.fillRect(x, y - 2, 1, 3); }
   }
   // herói (marcador animado)
-  if (P && G.map === WORLD) { const x = P.x / TS * kx, y = P.y / TS * ky, r = 6 + (blink ? 2 : 0); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); g.fillStyle = heroAccent(); g.fillRect(x - 3, y - 3, 6, 6); g.fillStyle = '#1a1420'; g.fillRect(x - 1, y - 1, 2, 2); mapLabel(g, 'Você', x, y - 14, 11, '#ffffff', heroAccent()); }
-  if (S.wolfQ && !S.wolf.has) { const x = S.wolfQ.x / TS * kx, y = S.wolfQ.y / TS * ky; g.fillStyle = blink ? '#ffd040' : '#fff'; g.fillRect(x - 3, y - 3, 6, 6); }
+  if (P && G.map === WORLD) { const x = X(P.x / TS), y = Y(P.y / TS), r = 6 + (blink ? 2 : 0); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); g.fillStyle = heroAccent(); g.fillRect(x - 3, y - 3, 6, 6); g.fillStyle = '#1a1420'; g.fillRect(x - 1, y - 1, 2, 2); mapLabel(g, 'Você', x, y - 14, 11, '#ffffff', heroAccent()); }
+  if (S.wolfQ && !S.wolf.has) { const x = X(S.wolfQ.x / TS), y = Y(S.wolfQ.y / TS); g.fillStyle = blink ? '#ffd040' : '#fff'; g.fillRect(x - 3, y - 3, 6, 6); }
+  // destaque do que está sob o mouse
+  if (mapHover) { const x = X(mapHover.x), y = Y(mapHover.y), r = 14 + (blink ? 2 : 0); g.strokeStyle = '#ffe890'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); }
+  if (V.z > 1) { g.fillStyle = 'rgba(20,12,8,.75)'; g.fillRect(16, H - 34, 92, 20); mapLabel(g, 'Zoom ' + V.z + 'x', 62, H - 24, 12, '#ffe890'); }
   // cartela do título + rosa dos ventos + moldura
   g.font = `bold 18px 'Pixelify Sans', monospace`; const tw = Math.ceil(g.measureText('O Continente das Sete Coroas').width / 2) + 16;
   g.fillStyle = 'rgba(244,228,190,.94)'; g.fillRect(W / 2 - tw, 14, tw * 2, 30); g.strokeStyle = '#5a3e22'; g.lineWidth = 2; g.strokeRect(W / 2 - tw, 14, tw * 2, 30);
   g.fillStyle = '#5a3e22'; g.fillRect(W / 2 - tw - 8, 22, 8, 14); g.fillRect(W / 2 + tw, 22, 8, 14); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3a2414'; g.fillText('O Continente das Sete Coroas', W / 2, 30);
   mapCompass(g, W - 52, H - 56);
   mapFrame(g, W, H);
+}
+
+// ---------- navegação do mapa: zoom, arrastar, dica ----------
+const mapView = { z: 1, x: 0, y: 0 };
+let mapHover = null;
+const MAPZ = [1, 1.5, 2, 3, 4];
+function mapZoom(dir, fx, fy) {
+  const V = mapView, i = MAPZ.indexOf(V.z), nz = MAPZ[clamp((i < 0 ? 0 : i) + dir, 0, MAPZ.length - 1)]; if (nz === V.z) return;
+  const tx = V.x + fx * WW / V.z, ty = V.y + fy * WH / V.z; V.z = nz; V.x = tx - fx * WW / nz; V.y = ty - fy * WH / nz;
+}
+function mapCenter(tx, ty) { const V = mapView; V.x = tx - WW / V.z / 2; V.y = ty - WH / V.z / 2; }
+/** O que está no ponto (em tiles) do mapa: cidade ou ponto de interesse. */
+function mapPick(x, y) {
+  let best = null, bd = 7 / Math.sqrt(mapView.z) + 1;
+  for (const ct of WORLD.cities) { const d = Math.hypot(ct.cx - x, ct.cy - y); if (d < bd) { bd = d; best = { k: 'city', ct, x: ct.cx, y: ct.cy }; } }
+  if (!best) for (const p of WORLD.pois) { if (!WORLD.explored[p.ty * WW + p.tx] || p.type === 'den') continue; const d = Math.hypot(p.tx - x, p.ty - y); if (d < 3) { best = { k: 'poi', p, x: p.tx, y: p.ty }; break; } }
+  return best;
+}
+function mapTipHtml(h) {
+  if (h.k === 'city') { const i = h.ct.i, own = S.owners[i], K = OWNC(own), th = S.threats.some(t => t.city === i);
+    return `<b style="color:${K.color}">${CITIES[i].n}</b>${CITIES[i].cap ? ' (capital)' : ''}<br><small>${own === S.kingdom ? 'Sua cidade' : K.name} • nível ${Math.round(cityLevel(i))}${th ? ' • <span style="color:#ff6a5a">sob ataque!</span>' : ''}<br>${canTravel(i) ? 'Clique para viajar' : 'Longe demais para viajar'}</small>`; }
+  const p = h.p, st = S.pois[p.id] || {}, N = { cave: 'Caverna', shrine: 'Santuário', camp: 'Acampamento de bandidos', ruin: 'Ruína antiga' }[p.type] || p.type;
+  return `<b>${N}</b><br><small>${st.cleared || st.used || st.opened ? 'Já visitado' : 'Ainda não explorado'}</small>`;
 }
 
 // ==== 09-ui.js ====
@@ -3499,8 +3610,9 @@ $('tCont').onclick = () => { sfx('click'); initAudio(); const s = loadS(); if (!
 $('tNew').onclick = () => { sfx('click'); initAudio(); if (loadS() && !loadS().done) dialog('Novo jogo', '<p>Começar um novo jogo apaga o seu jogo salvo. Tem certeza?</p>', [{ t: 'Sim, começar', c: 'red', fn: () => newGameFlow() }, { t: 'Voltar', c: 'dk' }]); else newGameFlow(); };
 $('tArena').onclick = () => { sfx('click'); initAudio(); const s = loadS(); if (s && !s.done) { S = s; migrate(S); if (!WORLD || WORLD.seed !== S.wseed) { WORLD = genWorld(S.wseed); WORLD.seed = S.wseed; } startArena(); state = 'play'; } else { arenaQuick(); } };
 $('tMute').onclick = () => { initAudio(); setMute(!prefs.mute); refreshTitle(); };
+$('tKeys').onclick = () => { sfx('click'); openKeys(); };
 $('tHelp').onclick = () => { sfx('click'); dialog('Como jogar', helpHtml(), [{ t: 'Entendi', c: 'grn' }]); };
-function helpHtml() { return `<p><b>PC:</b> WASD move • mouse mira • clique ataca (segure) • <b>Espaço</b> rola (invulnerável) • <b>1-4</b> habilidades (botão direito = 1) • <b>R</b> poder do reino • <b>F</b> poção • <b>E</b> interagir • <b>Q</b> lobo seguir/ficar • <b>M</b> mapa • <b>C</b> herói • <b>H</b> habilidades • <b>Esc</b> pausa</p><p><b>Celular:</b> arraste à esquerda para andar, botões à direita para atacar, rolar e usar habilidades. A mira é automática.</p><p><b>Dicas:</b> inimigos avisam antes de golpear (área vermelha): role para fora. Cavaleiros bloqueiam de frente: ataque por trás. Guardas veem num cone: fique fora dele. Cada nível dá 1 ponto de habilidade.</p>`; }
+function helpHtml() { const k = keyLabel; return `<p><b>PC:</b> ${k('up')}${k('left')}${k('down')}${k('right')} move • mouse mira • clique ou <b>${k('atk')}</b> ataca (segure) • <b>${k('roll')}</b> rola (invulnerável) • <b>${k('s1')}-${k('s4')}</b> habilidades (botão direito = 1) • <b>${k('pow')}</b> poder do reino • <b>${k('pot')}</b> poção • <b>${k('use')}</b> interagir • <b>${k('wolf')}</b> companheiro • <b>${k('map')}</b> mapa • <b>${k('hero')}</b> herói • <b>${k('skills')}</b> habilidades • <b>Esc</b> pausa. Mude as teclas em <b>Controles</b> (menu de pausa ou tela inicial).</p><p><b>Celular:</b> arraste à esquerda para andar, botões à direita para atacar, rolar e usar habilidades. A mira é automática.</p><p><b>Dicas:</b> inimigos avisam antes de golpear (área vermelha): role para fora. Cavaleiros bloqueiam de frente: ataque por trás. Guardas veem num cone: fique fora dele. Cada nível dá 1 ponto de habilidade.</p>`; }
 function migrate(s) {
   if ((s.v || 2) < 3) { // casas novas e Ocos no índice OC
     s.owners = s.owners.map(o => o === 5 ? OC : o); while (s.owners.length < CITIES.length) s.owners.push(CITIES[s.owners.length].k);
@@ -3535,7 +3647,7 @@ function ngStep2() {
 function ngStep3() {
   $('ngT').textContent = 'Quem é você?'; $('ngS').textContent = 'Nome, aparência e dificuldade.';
   const prev = () => { const K = KING[NG.k], C = CLS[NG.c]; const L = playerLook({ k: NG.k, c: NG.c, skin: NG.skin, hair: NG.hair, hairS: NG.hairS, rank: 0, fem: NG.fem, scarf: NG.scarf, ninja: NG.ninja }); const c = $('ngP'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; const s = rimShade(genHeroHD(L, 0, 'i', 0)); const kk = Math.max(1, Math.floor(Math.min(c.width / s.width, c.height / s.height))); g.drawImage(s, Math.round((c.width - s.width * kk) / 2), c.height - s.height * kk, s.width * kk, s.height * kk); };
-  $('ngG').innerHTML = `<div class="box card" style="grid-column:1/-1;max-width:460px;justify-self:center;cursor:default"><canvas id="ngP" width="150" height="150" style="width:150px;height:150px"></canvas><input class="nm" id="ngName" maxlength="14" value="${esc(NG.name)}" aria-label="Nome"><div class="pw"><b>Pele</b><div class="sw">${SKINS.map(s => `<button class="b" style="background:${s}" data-sk="${s}" aria-label="Pele"></button>`).join('')}</div><b>Cabelo</b><div class="sw">${HAIRS.map(s => `<button class="b" style="background:${s}" data-hr="${s}" aria-label="Cabelo"></button>`).join('')}</div><b>Estilo</b><div class="sw"><button class="b ${NG.ninja ? 'grn' : 'dk'}" data-nj="1">Assino Guerreiro</button><button class="b ${NG.ninja ? 'dk' : 'grn'}" data-nj="0">Clássico</button></div><b>Herói ou heroína</b><div class="sw"><button class="b ${NG.fem ? 'dk' : 'grn'}" data-fm="0">Herói</button><button class="b ${NG.fem ? 'grn' : 'dk'}" data-fm="1">Heroína</button></div><b>Penteado</b><div class="sw">${[['short', 'Curto'], ['long', 'Longo'], ['spiky', 'Espetado'], ['pony', 'Rabo'] ].map(([v, n]) => `<button class="b ${NG.hairS === v ? 'grn' : 'dk'}" data-hs="${v}">${n}</button>`).join('')}</div><b>Cachecol vermelho</b><div class="sw"><button class="b ${NG.scarf ? 'grn' : 'dk'}" data-sc="1">Sim</button><button class="b ${NG.scarf ? 'dk' : 'grn'}" data-sc="0">Não</button></div><b>Figurino</b><div class="sw"><button class="b grn" id="ngWard">Abrir guarda-roupa</button></div><b>Dificuldade</b><div class="diffs">${DIFF.map((d, i) => `<button class="b ${NG.diff === i ? 'grn' : 'dk'}" data-df="${i}">${d.n}</button>`).join('')}</div><small id="dfd">${DIFF[NG.diff].d}</small></div></div>`;
+  $('ngG').innerHTML = `<div class="box card" style="grid-column:1/-1;max-width:460px;justify-self:center;cursor:default"><canvas id="ngP" width="150" height="150" style="width:150px;height:150px"></canvas><input class="nm" id="ngName" maxlength="14" value="${esc(NG.name)}" aria-label="Nome"><div class="pw"><b>Pele</b><div class="sw">${SKINS.map(s => `<button class="b" style="background:${s}" data-sk="${s}" aria-label="Pele"></button>`).join('')}</div><b>Cabelo</b><div class="sw">${HAIRS.map(s => `<button class="b" style="background:${s}" data-hr="${s}" aria-label="Cabelo"></button>`).join('')}</div><b>Estilo</b><div class="sw"><button class="b ${NG.ninja ? 'grn' : 'dk'}" data-nj="1">Assino Guerreiro</button><button class="b ${NG.ninja ? 'dk' : 'grn'}" data-nj="0">Clássico</button></div><b>Herói ou heroína</b><div class="sw"><button class="b ${NG.fem ? 'dk' : 'grn'}" data-fm="0">Herói</button><button class="b ${NG.fem ? 'grn' : 'dk'}" data-fm="1">Heroína</button></div><b>Penteado</b><div class="sw">${[['short', 'Curto'], ['long', 'Longo'], ['spiky', 'Espetado'], ['pony', 'Rabo'] ].map(([v, n]) => `<button class="b ${NG.hairS === v ? 'grn' : 'dk'}" data-hs="${v}">${n}</button>`).join('')}</div><b>Cachecol (cor da classe)</b><div class="sw"><button class="b ${NG.scarf ? 'grn' : 'dk'}" data-sc="1">Sim</button><button class="b ${NG.scarf ? 'dk' : 'grn'}" data-sc="0">Não</button></div><b>Figurino</b><div class="sw"><button class="b grn" id="ngWard">Abrir guarda-roupa</button></div><b>Dificuldade</b><div class="diffs">${DIFF.map((d, i) => `<button class="b ${NG.diff === i ? 'grn' : 'dk'}" data-df="${i}">${d.n}</button>`).join('')}</div><small id="dfd">${DIFF[NG.diff].d}</small></div></div>`;
   prev();
   document.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { NG.skin = b.dataset.sk; prev(); });
   document.querySelectorAll('[data-hr]').forEach(b => b.onclick = () => { NG.hair = b.dataset.hr; prev(); });
@@ -3561,7 +3673,7 @@ function setH(id, v) { if (hc[id + 'h'] !== v) { hc[id + 'h'] = v; $(id).innerHT
 let skillHudBuilt = '';
 function buildSkillHud() {
   const key = S.cls + S.kingdom; if (skillHudBuilt === key) return; skillHudBuilt = key;
-  $('sbar').innerHTML = CLS[S.cls].sk.map((id, i) => `<button class="sk" id="sk${i}" data-s="${i}"><span class="kn">${i + 1}</span><span class="nm2">${SK[id].s}</span><i class="cdv"></i><span class="rk"></span></button>`).join('') + `<button class="sk pw" id="skP"><span class="kn">R</span><span class="nm2">${KING[S.kingdom].pw.s}</span><i class="cdv"></i></button><button class="sk pt" id="skF"><span class="kn">F</span><span class="nm2">POÇÃO</span><span class="rk" id="potN"></span></button>`;
+  $('sbar').innerHTML = CLS[S.cls].sk.map((id, i) => `<button class="sk" id="sk${i}" data-s="${i}"><span class="kn">${keyLabel('s' + (i + 1))}</span><span class="nm2">${SK[id].s}</span><i class="cdv"></i><span class="rk"></span></button>`).join('') + `<button class="sk pw" id="skP"><span class="kn">${keyLabel('pow')}</span><span class="nm2">${KING[S.kingdom].pw.s}</span><i class="cdv"></i></button><button class="sk pt" id="skF"><span class="kn">${keyLabel('pot')}</span><span class="nm2">POÇÃO</span><span class="rk" id="potN"></span></button>`;
   $('sbar').querySelectorAll('[data-s]').forEach(b => { const i = +b.dataset.s; const go = e => { e.preventDefault(); initAudio(); if (G && P && !blocking()) useSkill(i); }; b.addEventListener('touchstart', go, { passive: false }); b.addEventListener('mousedown', go); });
   const bp = e => { e.preventDefault(); if (G && P && !blocking()) kingPower(); }; $('skP').addEventListener('touchstart', bp, { passive: false }); $('skP').addEventListener('mousedown', bp);
   const bf = e => { e.preventDefault(); if (G && P && !blocking()) usePotion(); }; $('skF').addEventListener('touchstart', bf, { passive: false }); $('skF').addEventListener('mousedown', bf);
@@ -3624,7 +3736,7 @@ function openMenu(m) {
 }
 function pauseMenu() {
   const inM = G.mode === 'mission';
-  dialog('Pausa', `<p>${G.arena ? 'Arena das Eras: onda ' + G.arena.wave : inM ? G.mission.title : 'Dia ' + S.day + '. O jogo salva sozinho.'}</p>`, [{ t: 'Continuar', c: 'grn' }, { t: 'Como jogar', c: 'blue', fn: () => dialog('Como jogar', helpHtml(), [{ t: 'Ok', c: 'grn' }]) }, { t: prefs.music ? 'Música: ligada' : 'Música: desligada', c: 'dk', fn: () => { prefs.music = !prefs.music; savePrefs(); if (MUS) MUS.gain.value = prefs.music ? 0.13 : 0; } }]
+  dialog('Pausa', `<p>${G.arena ? 'Arena das Eras: onda ' + G.arena.wave : inM ? G.mission.title : 'Dia ' + S.day + '. O jogo salva sozinho.'}</p>`, [{ t: 'Continuar', c: 'grn' }, { t: 'Como jogar', c: 'blue', fn: () => dialog('Como jogar', helpHtml(), [{ t: 'Ok', c: 'grn' }]) }, { t: 'Controles (teclas)', c: 'blue', fn: () => openKeys() }, { t: prefs.music ? 'Música: ligada' : 'Música: desligada', c: 'dk', fn: () => { prefs.music = !prefs.music; savePrefs(); if (MUS) MUS.gain.value = prefs.music ? 0.13 : 0; } }]
     .concat(inM ? [{ t: G.arena ? 'Sair da arena' : 'Fugir (derrota)', c: 'red', fn: () => { if (G.arena) { G.ended = true; G.win = true; G.endT = 0.1; } else { G.ended = true; G.win = false; G.endT = 0.1; G.why = 'Você fugiu.'; } } }] : [{ t: 'Guarda-roupa', c: 'grn', fn: () => campaignWardrobe() }, { t: 'Diário', c: 'blue', fn: () => openModal('Diário', b => { b.innerHTML = S.log.length ? S.log.slice().reverse().map(l => `<div class="row"><div class="tx"><small>${l}</small></div></div>`).join('') : '<p>Nada aconteceu ainda.</p>'; }) }, { t: 'Tela inicial', c: 'dk', fn: () => { save(); goTitle(); } }]));
 }
 function heroModal(b) {
@@ -3669,9 +3781,30 @@ function kingdomModal(b, here) {
   b.querySelectorAll('[data-up]').forEach(x => x.onclick = () => { const id = x.dataset.up, c = upCost(S.up[id]); if (S.gold < c || S.up[id] >= 5) return; S.gold -= c; S.up[id]++; sfx('coin'); kingdomModal(b, here); });
 }
 function mapModal(b) {
-  b.innerHTML = `<canvas id="bigmap" width="800" height="560" style="width:100%;max-width:800px;image-rendering:pixelated;border:3px solid #120c18"></canvas><p style="font-size:14px">Toque numa cidade sua (ou inimiga vizinha) para viajar rápido. Quadrados: cidades (cor da casa). Pontos: <span style="color:#ff6a3a">acampamento</span>, <span style="color:#c08060">caverna</span>, <span style="color:#80f0ff">santuário</span>, <span style="color:#ffd040">ruína</span>.</p>` + warBoardHtml(); bindWarBoard(b);
-  const c = $('bigmap'); drawMini(c, true);
-  c.onclick = e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * WW, y = (e.clientY - r.top) / r.height * WH; let best = null, bd = 6; for (const ct of WORLD.cities) { const d = Math.hypot(ct.cx - x, ct.cy - y); if (d < bd) { bd = d; best = ct; } } if (best) { if (canTravel(best.i)) dialog('Viajar', `<p>Viajar até ${CITIES[best.i].n}?</p>`, [{ t: 'Viajar', c: 'grn', fn: () => warTravel(best.i, S.threats.some(t => t.city === best.i) && S.owners[best.i] === S.kingdom ? 'defend' : 'open') }, { t: 'Voltar', c: 'dk' }]); else toast(CITIES[best.i].n + ': ' + OWNC(S.owners[best.i]).name); } };
+  const lg = [['#e8e2d4', 'Castelo (cor da casa)'], ['#ffe060', 'Suas cidades'], ['#ff6a3a', 'Acampamento'], ['#c08060', 'Caverna'], ['#80f0ff', 'Santuário'], ['#ffd040', 'Ruína'], ['#6a6670', 'Já visitado']];
+  b.innerHTML = `<div class="mapwrap"><canvas id="bigmap" width="800" height="560"></canvas><div id="mapTip" class="maptip"></div>
+    <div class="mapbtns"><button class="b dk" id="mzIn" aria-label="Aproximar">+</button><button class="b dk" id="mzOut" aria-label="Afastar">−</button><button class="b dk" id="mzMe">Eu</button><button class="b dk" id="mzAll">Tudo</button></div></div>
+    <div class="maplg">${lg.map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}</div>
+    <p style="font-size:13px;opacity:.85;margin:4px 0">Roda do mouse ou +/− aproxima • arraste para mover • passe o mouse para ver detalhes • clique numa cidade sua (ou inimiga vizinha) para viajar.</p>` + warBoardHtml(); bindWarBoard(b);
+  const c = $('bigmap'), tip = $('mapTip'), redraw = () => drawBigMap(c);
+  if (P && G.map === WORLD && mapView.z > 1) mapCenter(P.x / TS, P.y / TS);
+  redraw(); clearInterval(G.mapTimer); G.mapTimer = setInterval(() => { if (!document.body.contains(c) || !modalOpen) { clearInterval(G.mapTimer); return; } redraw(); }, 330);
+  const rel = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  const toTile = (fx, fy) => [mapView.x + fx * WW / mapView.z, mapView.y + fy * WH / mapView.z];
+  let drag = null;
+  c.onwheel = e => { e.preventDefault(); const [fx, fy] = rel(e); mapZoom(e.deltaY < 0 ? 1 : -1, fx, fy); redraw(); };
+  c.onpointerdown = e => { const [fx, fy] = rel(e); drag = { fx, fy, x: mapView.x, y: mapView.y, moved: false }; try { c.setPointerCapture(e.pointerId); } catch (er) { } };
+  c.onpointermove = e => { const [fx, fy] = rel(e);
+    if (drag) { if (Math.abs(fx - drag.fx) + Math.abs(fy - drag.fy) > 0.012) drag.moved = true; if (drag.moved) { mapView.x = drag.x - (fx - drag.fx) * WW / mapView.z; mapView.y = drag.y - (fy - drag.fy) * WH / mapView.z; tip.style.display = 'none'; redraw(); return; } }
+    const [tx, ty] = toTile(fx, fy), h = mapPick(tx, ty), was = mapHover; mapHover = h;
+    if (h) { tip.innerHTML = mapTipHtml(h); tip.style.display = 'block'; const wr = c.parentNode.getBoundingClientRect(); tip.style.left = Math.min(e.clientX - wr.left + 14, wr.width - 200) + 'px'; tip.style.top = (e.clientY - wr.top + 14) + 'px'; } else tip.style.display = 'none';
+    if ((was && was.x) !== (h && h.x) || (was && was.y) !== (h && h.y)) redraw(); };
+  c.onpointerleave = () => { tip.style.display = 'none'; if (mapHover) { mapHover = null; redraw(); } };
+  c.onpointerup = e => { const d = drag; drag = null; if (d && d.moved) return; const [tx, ty] = toTile(...rel(e)), h = mapPick(tx, ty); if (!h || h.k !== 'city') return; const best = h.ct;
+    if (canTravel(best.i)) dialog('Viajar', `<p>Viajar até ${CITIES[best.i].n}?</p>`, [{ t: 'Viajar', c: 'grn', fn: () => warTravel(best.i, S.threats.some(t => t.city === best.i) && S.owners[best.i] === S.kingdom ? 'defend' : 'open') }, { t: 'Voltar', c: 'dk' }]); else toast(CITIES[best.i].n + ': ' + OWNC(S.owners[best.i]).name); };
+  $('mzIn').onclick = () => { mapZoom(1, 0.5, 0.5); redraw(); }; $('mzOut').onclick = () => { mapZoom(-1, 0.5, 0.5); redraw(); };
+  $('mzMe').onclick = () => { if (mapView.z < 2) mapView.z = 2; if (P && G.map === WORLD) mapCenter(P.x / TS, P.y / TS); redraw(); };
+  $('mzAll').onclick = () => { mapView.z = 1; mapView.x = mapView.y = 0; redraw(); };
 }
 function smithModal(b) {
   b.innerHTML = `<p>Novos itens chegam a cada dia. Melhore o Ferreiro Real na capital para achar itens mais raros.</p><div class="row"><div class="tx"><b>Seu ouro</b></div><div><i class="coin"></i>${S.gold}</div></div><div class="row"><div class="tx"><b>Poção de vida</b><small>Cura ${Math.round(tune.potionHeal * 100)}% da vida. Você tem ${S.potions}/${potMax()}.</small></div><div class="bs"><button class="b" id="buyPot" ${S.gold < 30 || S.potions >= potMax() ? 'disabled' : ''}><i class="coin"></i>30</button></div></div>` +
@@ -3825,10 +3958,10 @@ function step() {
   if (dOpen && (pressed('Enter') || pressed('Space'))) { const b = $('dlgN').querySelector('button'); if (b && document.activeElement !== b) b.click(); hit.clear(); }
   if (state === 'title' && !dOpen && pressed('Enter')) { const s = loadS(); if (s && !s.done) $('tCont').click(); else quickStart(); }
   if (state === 'play' && G && !dOpen) {
-    if (modalOpen) { if (pressed('Escape') || pressed('KeyM') && $('mdT').textContent.startsWith('Mapa') || pressed('KeyC') || pressed('KeyH')) closeModal(); }
+    if (modalOpen) { if (keyWait) { } else if (pressed('Escape') || kp('map') && $('mdT').textContent.startsWith('Mapa') || kp('hero') && $('mdT').textContent.startsWith('Her') || kp('skills') && $('mdT').textContent.startsWith('Hab')) closeModal(); }
     else {
-      if (pressed('Escape') || pressed('KeyP')) pauseMenu();
-      else if (pressed('KeyM')) openMenu('map'); else if (pressed('KeyC') || pressed('KeyI') || pressed('Tab')) openMenu('hero'); else if (pressed('KeyH')) openMenu('skills');
+      if (kp('pause')) pauseMenu();
+      else if (kp('map')) openMenu('map'); else if (kp('hero')) openMenu('hero'); else if (kp('skills')) openMenu('skills');
     }
   }
   if (state === 'play' && G && P && !blocking() && !G.paused) {

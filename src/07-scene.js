@@ -39,7 +39,7 @@ function freeWolf() {
 // ---------- herói ----------
 function inputVec() {
   let mx = 0, my = 0;
-  if (held('KeyA') || held('ArrowLeft')) mx--; if (held('KeyD') || held('ArrowRight')) mx++; if (held('KeyW') || held('ArrowUp')) my--; if (held('KeyS') || held('ArrowDown')) my++;
+  if (kh('left')) mx--; if (kh('right')) mx++; if (kh('up')) my--; if (kh('down')) my++;
   if (touch.on) { mx = touch.dx; my = touch.dy; }
   const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; } return [mx, my];
 }
@@ -70,14 +70,14 @@ function updPlayer(dt) {
   if (tileAt(P.x, P.y) === T.LAVA && G.t % 0.5 < dt) hurt(P, P.mhp * 0.06, null, { dot: 1 });
   // ações
   if (G.paused) return;
-  const atkHeld = (mouse.down && lastInput === 'mouse') || held('KeyJ') || touch.btn.atk;
+  const atkHeld = (mouse.down && lastInput === 'mouse') || kh('atk') || touch.btn.atk;
   if (atkHeld) playerAttack();
-  if (pressed('Space') || pressed('ShiftLeft') || pressed('ShiftRight') || pressed('KeyK') || touch.btn.roll === 1) playerRoll(mx, my);
-  for (let i = 0; i < 4; i++) if (pressed('Digit' + (i + 1)) || pressed('Numpad' + (i + 1)) || touch.btn['s' + i] === 1) useSkill(i);
+  if (kp('roll') || touch.btn.roll === 1) playerRoll(mx, my);
+  for (let i = 0; i < 4; i++) if (kp('s' + (i + 1)) || touch.btn['s' + i] === 1) useSkill(i);
   if (pressed('Mouse2')) useSkill(0);
-  if (pressed('KeyR') || touch.btn.pow === 1) kingPower();
-  if (pressed('KeyF') || touch.btn.pot === 1) usePotion();
-  if ((pressed('KeyQ') || touch.btn.wolf === 1) && S.wolf.has) { S.wolf.cmd = S.wolf.cmd === 'stay' ? 'follow' : 'stay'; txt(P.x, P.y - 26, S.wolf.cmd === 'stay' ? S.wolf.name + ': ficar' : S.wolf.name + ': atacar!', '#c8d8ff'); sfx('click'); }
+  if (kp('pow') || touch.btn.pow === 1) kingPower();
+  if (kp('pot') || touch.btn.pot === 1) usePotion();
+  if ((kp('wolf') || touch.btn.wolf === 1) && S.wolf.has) { S.wolf.cmd = S.wolf.cmd === 'stay' ? 'follow' : 'stay'; txt(P.x, P.y - 26, S.wolf.cmd === 'stay' ? S.wolf.name + ': ficar' : S.wolf.name + ': atacar!', '#c8d8ff'); sfx('click'); }
   for (const k in touch.btn) if (touch.btn[k] === 1 && (k !== 'use' || G.mode !== 'world')) touch.btn[k] = 2;
 }
 // ---------- mundo ----------
@@ -121,7 +121,7 @@ function updWorld(dt) {
     if (p.type === 'cave') near(p.x, p.y, 24, st.cleared ? 'Caverna (limpa)' : 'Entrar na caverna', () => enterCave(p));
   }
   if (G.trapped) near(G.trapped.x, G.trapped.y, 22, 'Soltar ' + PET().a + ' ' + petN(), () => freeWolf());
-  if (G.prompt && (pressed('KeyE') || touch.btn.use === 1)) { touch.btn.use = 2; sfx('click'); G.prompt.fn(); }
+  if (G.prompt && (kp('use') || touch.btn.use === 1)) { touch.btn.use = 2; sfx('click'); G.prompt.fn(); }
   if (touch.btn.use === 1) touch.btn.use = 2;
 }
 function spawnPack() {

@@ -41,6 +41,8 @@ canvas#c{position:fixed;inset:0;display:block}
 .tmenu{display:flex;flex-direction:column;gap:10px;align-items:center;margin-bottom:5vh;width:min(330px,88vw)}
 .tmenu .b{width:100%;font-size:19px}
 .foot{font-size:13px;opacity:.8;text-align:center}
+.mapwrap{position:relative}.mapwrap canvas{width:100%;max-width:800px;display:block;margin:0 auto;image-rendering:pixelated;border:3px solid #120c18;cursor:grab;touch-action:none}.mapwrap canvas:active{cursor:grabbing}.maptip{display:none;position:absolute;pointer-events:none;background:rgba(26,18,12,.94);border:2px solid #c89a3a;padding:5px 8px;font-size:13px;min-width:150px;z-index:5}.mapbtns{position:absolute;left:18px;top:56px;display:flex;flex-direction:column;gap:4px}.mapbtns .b{min-width:44px;padding:4px 8px}.maplg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:6px;justify-content:center}.maplg i{display:inline-block;width:11px;height:11px;margin-right:5px;border:2px solid #1a1420;vertical-align:-2px}
+.keys{display:grid;gap:4px;margin:8px 0}.krow{display:grid;grid-template-columns:1fr 110px 1fr;align-items:center;gap:8px;padding:3px 6px;background:rgba(255,255,255,.04)}.krow small{opacity:.6;font-size:12px}.kbtn{min-width:100px}.kbtn.wait{background:#ffd040;color:#1a1420;animation:kpulse .6s infinite alternate}@keyframes kpulse{to{filter:brightness(1.3)}}
 /* novo jogo */
 #newg{justify-content:flex-start;background:rgba(14,10,22,.9)}
 .ngh{font-size:clamp(14px,3.6vw,22px);color:var(--gold);text-align:center;margin:8px 0 4px}
@@ -107,6 +109,7 @@ canvas#c{position:fixed;inset:0;display:block}
 .dbox p,.dbox li{font-size:16px;line-height:1.4;margin-bottom:8px}.dbox ul{padding-left:18px}
 .dbtn{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:10px}
 .mbox{width:min(720px,96vw);max-height:90vh;overflow-y:auto;position:relative}
+.mbox:has(#bigmap){width:min(880px,97vw)}
 .mhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
 .mhd h2{font-size:clamp(12px,2.8vw,17px);color:var(--gold)}
 .row{display:flex;align-items:center;gap:10px;background:#1e1730;border:2px solid var(--o);padding:8px;margin-bottom:6px}
@@ -129,6 +132,7 @@ canvas#c{position:fixed;inset:0;display:block}
     <button class="b grn" id="tNew">Novo jogo</button>
     <button class="b blue" id="tArena">Arena das Eras</button>
     <button class="b dk" id="tHelp">Como jogar</button>
+    <button class="b dk" id="tKeys">Controles (teclas)</button>
     <button class="b dk" id="tMute">Som: ligado</button>
     <p class="foot ts">PC: WASD + mouse, Espaço rola, 1-4 habilidades • Celular: arraste e toque nos botões<br>Enter: continuar ou jogo rápido</p>
   </div>

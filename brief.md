@@ -44,3 +44,9 @@
 - Armas redesenhadas: katana, espada, adaga, arco, cajado, martelo, lança, machado, clava, tocha.
 - Mapa do continente refeito como mapa ilustrado (`src/09-mapart.js`): mar em degradê com ondas, costa contornada, montanhas e florestas em ícones 16-bit, estradas pontilhadas, castelos com bandeira da casa, nomes de reinos, névoa em pergaminho, rosa dos ventos e moldura dourada.
 - Testado: campanhas completas (assassino casa 3, paladino casa 5) vencidas sem erros.
+
+## v9 — Roupa própria por classe, mapa interativo e controles do PC
+- Estilo anime: cada classe tem roupa, cor, olhos e arma próprios. Guerreiro = herói da foto (cachecol vermelho, armadura escura, katana); Arqueiro = patrulheiro verde com manto, aljava e arco; Mago = manto azul com runas, mangas largas, gola dourada e cajado; Assassino = sombra encapuzada com máscara, cachecol roxo e duas adagas; Paladino = armadura branca e dourada, capa azul, martelo e escudo. Os golpes usam a cor da classe.
+- Mapa: zoom (roda do mouse ou +/−), arrastar, botões "Eu" e "Tudo", dica ao passar o mouse (dono, nível, ataque), legenda e janela maior.
+- Controles do PC: tela "Controles (teclas)" na tela inicial e na pausa; clique numa ação e aperte a tecla nova (troca se já estiver em uso), "Voltar ao padrão". Salvo no navegador; a barra de habilidades mostra as teclas escolhidas.
+- Testado: campanhas completas (arqueiro casa 4, assassino casa 2) vencidas sem erros; teclas trocadas funcionam.

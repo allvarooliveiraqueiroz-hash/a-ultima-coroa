@@ -56,8 +56,9 @@ function playerLook(o) {
   const K = KING[o.k], C = CLS[o.c], it = o.it, r = o.rank || 0;
   const L = { hero: 1, cls: o.c, skin: o.skin, hair: o.hair, hairS: o.hairS || 'short', tunic: C.look.tunic || K.color, trim: K.dark, pants: '#4a3a2e', head: r >= 6 ? 'crown' : C.look.head, headc: C.look.headc, wpn: C.wpn, wcol: it && it.r >= 2 ? RAR[it.r].c : '#d6dce6', shield: C.shield, shc: K.dark, emb: K.color, cape: r >= 3 ? 1 : 0, capec: K.dark, plume: r >= 4 && !o.ninja ? K.color : 0, ninja: o.ninja ? 1 : 0, accent: o.accent, fem: o.fem ? 1 : 0, scarf: o.scarf ? 1 : 0, scarfc: o.scarfc || '#d8282c' };
   if (o.c === 'mago') L.wcol = it && it.r >= 2 ? RAR[it.r].c : '#7ae0ff';
-  if (o.ninja && (o.c === 'guerreiro' || o.c === 'assassino')) L.wpn = 'katana';
-  if (o.ninja) { L.shield = 0; L.capec = '#5a1420'; }
+  if (o.ninja) { const NP = NJ_LOOK[o.c] || NJ_LOOK.guerreiro; L.shield = 0; L.plume = 0;
+    for (const k of ['wpn', 'eye', 'capec', 'shield', 'shc', 'mask', 'hat', 'hoodc', 'twin']) if (NP[k] != null) L[k] = NP[k];
+    if (!o.accent) L.accent = NP.accent; if (!o.scarfc) L.scarfc = NP.scarfc || L.scarfc; L.scarf = o.scarf && NP.scarf ? 1 : 0; if (NP.cape) L.cape = 1; }
   const F = o.outfit; // guarda-roupa: cada peça escolhida sobrepõe o padrão da classe
   if (F) { ['body', 'legs', 'boots', 'accent', 'scarfc', 'capec', 'eye', 'bandc', 'hoodc', 'maskc', 'emb', 'trim'].forEach(k => { if (F[k]) L[k] = F[k]; });
     if (F.hat && F.hat !== 'auto') L.hat = F.hat; if (F.mask != null) L.mask = F.mask; if (F.cape != null) L.cape = F.cape; if (F.shield != null && !C.ranged) L.shield = F.shield;
@@ -137,7 +138,7 @@ function houseHit(e, crit) {
 }
 function critRoll() { return rng() < pCrit(); }
 /** Cor de destaque do herói: detalhe do figurino, rubro ninja ou cor da casa. */
-function heroAccent() { return S.outfit && S.outfit.accent ? S.outfit.accent : S.ninja ? '#ff3a4a' : KING[S.kingdom].color; }
+function heroAccent() { return S.outfit && S.outfit.accent ? S.outfit.accent : S.ninja ? (NJ_LOOK[S.cls] || NJ_LOOK.guerreiro).accent : KING[S.kingdom].color; }
 function pDamage(e, mult, o) {
   fx({ k: 'hit', x: e.x + rand(-2, 2), y: e.y - 8 + rand(-2, 2), life: 0.16, c: heroAccent(), a: rng() * TAU });
   o = o || {}; let d = pAtk() * (mult || 1) * (1 + (P.buffT > 0 ? P.buffDmg : 0)); let crit = critRoll() || (S.cls === 'assassino' && e.ai && !e.alert);

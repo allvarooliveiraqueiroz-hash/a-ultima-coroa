@@ -37,10 +37,10 @@ function step() {
   if (dOpen && (pressed('Enter') || pressed('Space'))) { const b = $('dlgN').querySelector('button'); if (b && document.activeElement !== b) b.click(); hit.clear(); }
   if (state === 'title' && !dOpen && pressed('Enter')) { const s = loadS(); if (s && !s.done) $('tCont').click(); else quickStart(); }
   if (state === 'play' && G && !dOpen) {
-    if (modalOpen) { if (pressed('Escape') || pressed('KeyM') && $('mdT').textContent.startsWith('Mapa') || pressed('KeyC') || pressed('KeyH')) closeModal(); }
+    if (modalOpen) { if (keyWait) { } else if (pressed('Escape') || kp('map') && $('mdT').textContent.startsWith('Mapa') || kp('hero') && $('mdT').textContent.startsWith('Her') || kp('skills') && $('mdT').textContent.startsWith('Hab')) closeModal(); }
     else {
-      if (pressed('Escape') || pressed('KeyP')) pauseMenu();
-      else if (pressed('KeyM')) openMenu('map'); else if (pressed('KeyC') || pressed('KeyI') || pressed('Tab')) openMenu('hero'); else if (pressed('KeyH')) openMenu('skills');
+      if (kp('pause')) pauseMenu();
+      else if (kp('map')) openMenu('map'); else if (kp('hero')) openMenu('hero'); else if (kp('skills')) openMenu('skills');
     }
   }
   if (state === 'play' && G && P && !blocking() && !G.paused) {

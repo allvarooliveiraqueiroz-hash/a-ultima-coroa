@@ -116,40 +116,67 @@ function mapFrame(g, W, H) {
 function drawBigMap(c) {
   if (!WORLD) return; const g = c.getContext('2d'), W = c.width, H = c.height; g.imageSmoothingEnabled = false;
   if (!WORLD.art) WORLD.art = buildMapArt(WORLD);
-  g.drawImage(WORLD.art, 0, 0, W, H);
-  const kx = W / WW, ky = H / WH, blink = Math.floor(animT * 3) % 2;
+  const V = mapView, vw = WW / V.z, vh = WH / V.z; V.x = clamp(V.x, 0, WW - vw); V.y = clamp(V.y, 0, WH - vh);
+  g.fillStyle = '#284f84'; g.fillRect(0, 0, W, H); g.drawImage(WORLD.art, V.x * MAPK, V.y * MAPK, vw * MAPK, vh * MAPK, 0, 0, W, H);
+  const kx = W / vw, ky = H / vh, blink = Math.floor(animT * 3) % 2, X = t => (t - V.x) * kx, Y = t => (t - V.y) * ky;
   // névoa de guerra: pergaminho velho com hachuras
   if (!WORLD.fogArt || WORLD.fogN !== WORLD.explored.reduce((a, b) => a + b, 0)) {
     const [fc, fg] = WORLD.fogArt ? [WORLD.fogArt, WORLD.fogArt.getContext('2d')] : mkCv(WW * MAPK, WH * MAPK); WORLD.fogArt = fc; WORLD.fogN = WORLD.explored.reduce((a, b) => a + b, 0);
     fg.clearRect(0, 0, fc.width, fc.height);
     for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) { if (WORLD.explored[y * WW + x]) continue; const e = (WORLD.explored[y * WW + x - 1] || WORLD.explored[y * WW + x + 1] || WORLD.explored[(y - 1) * WW + x] || WORLD.explored[(y + 1) * WW + x]); const v = mapHash(x, y); fg.fillStyle = e ? `rgba(210,186,140,${0.55 + v * 0.15})` : `rgb(${200 + v * 20 | 0},${176 + v * 18 | 0},${128 + v * 14 | 0})`; fg.fillRect(x * MAPK, y * MAPK, MAPK, MAPK); if (!e && (x + y) % 4 === 0) { fg.fillStyle = 'rgba(120,90,50,.25)'; fg.fillRect(x * MAPK, y * MAPK + 3, MAPK, 1); } }
   }
-  g.drawImage(WORLD.fogArt, 0, 0, W, H);
+  g.drawImage(WORLD.fogArt, V.x * MAPK, V.y * MAPK, vw * MAPK, vh * MAPK, 0, 0, W, H);
   // nomes das regiões (reinos) em letra grande e transparente
-  for (const r of WORLD.regLabels || []) { const K = r.r < KING.length ? KING[r.r] : TIDE; if (!WORLD.explored[Math.round(r.y) * WW + Math.round(r.x)] && r.r !== S.kingdom) continue; g.globalAlpha = 0.8; mapLabel(g, K.name.toUpperCase(), r.x * kx, r.y * ky, 22, mix(K.color, '#ffffff', 0.25)); g.globalAlpha = 1; }
+  for (const r of WORLD.regLabels || []) { const K = r.r < KING.length ? KING[r.r] : TIDE; if (!WORLD.explored[Math.round(r.y) * WW + Math.round(r.x)] && r.r !== S.kingdom) continue; g.globalAlpha = 0.8; mapLabel(g, K.name.toUpperCase(), X(r.x), Y(r.y), 22, mix(K.color, '#ffffff', 0.25)); g.globalAlpha = 1; }
   // cidadela
-  if (S.tide) { const x = WORLD.citadel.x / TS * kx, y = WORLD.citadel.y / TS * ky; mapCastle(g, x, y, TIDE, true, blink); mapLabel(g, CITADEL.n, x, y + 18, 11, '#a8eaff', '#80f0ff'); }
+  if (S.tide) { const x = X(WORLD.citadel.x / TS), y = Y(WORLD.citadel.y / TS); mapCastle(g, x, y, TIDE, true, blink); mapLabel(g, CITADEL.n, x, y + 18, 11, '#a8eaff', '#80f0ff'); }
   // cidades
   for (const ct of WORLD.cities) {
-    const x = ct.cx * kx, y = ct.cy * ky, own = S.owners[ct.i], K = OWNC(own), cap = CITIES[ct.i].cap, th = S.threats.some(t => t.city === ct.i) && blink;
+    const x = X(ct.cx), y = Y(ct.cy), own = S.owners[ct.i], K = OWNC(own), cap = CITIES[ct.i].cap, th = S.threats.some(t => t.city === ct.i) && blink;
     if (own === S.kingdom) { g.fillStyle = 'rgba(255,224,96,.22)'; g.beginPath(); g.arc(x, y, cap ? 18 : 13, 0, Math.PI * 2); g.fill(); }
     mapCastle(g, x, y, K, cap, th);
     mapLabel(g, CITIES[ct.i].n, x, y + (cap ? 16 : 13), cap ? 12 : 11, own === S.kingdom ? '#ffe890' : '#ffffff', K.color);
   }
   // pontos de interesse
   for (const p of WORLD.pois) {
-    if (!WORLD.explored[p.ty * WW + p.tx] || p.type === 'den') continue; const st = S.pois[p.id] || {}, x = p.tx * kx, y = p.ty * ky;
+    if (!WORLD.explored[p.ty * WW + p.tx] || p.type === 'den') continue; const st = S.pois[p.id] || {}, x = X(p.tx), y = Y(p.ty);
     const done = st.cleared || st.used || st.opened, col = done ? '#6a6670' : p.type === 'cave' ? '#c08060' : p.type === 'shrine' ? '#80f0ff' : p.type === 'camp' ? '#ff6a3a' : p.type === 'ruin' ? '#ffd040' : null; if (!col) continue;
     g.fillStyle = '#1a1420'; g.fillRect(x - 4, y - 4, 9, 9); g.fillStyle = col; g.fillRect(x - 3, y - 3, 7, 7); g.fillStyle = shade(col, 60); g.fillRect(x - 3, y - 3, 3, 2);
     if (p.type === 'camp' && !done) { g.fillStyle = '#ffe060'; g.fillRect(x, y - 2, 1, 3); }
   }
   // herói (marcador animado)
-  if (P && G.map === WORLD) { const x = P.x / TS * kx, y = P.y / TS * ky, r = 6 + (blink ? 2 : 0); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); g.fillStyle = heroAccent(); g.fillRect(x - 3, y - 3, 6, 6); g.fillStyle = '#1a1420'; g.fillRect(x - 1, y - 1, 2, 2); mapLabel(g, 'Você', x, y - 14, 11, '#ffffff', heroAccent()); }
-  if (S.wolfQ && !S.wolf.has) { const x = S.wolfQ.x / TS * kx, y = S.wolfQ.y / TS * ky; g.fillStyle = blink ? '#ffd040' : '#fff'; g.fillRect(x - 3, y - 3, 6, 6); }
+  if (P && G.map === WORLD) { const x = X(P.x / TS), y = Y(P.y / TS), r = 6 + (blink ? 2 : 0); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); g.fillStyle = heroAccent(); g.fillRect(x - 3, y - 3, 6, 6); g.fillStyle = '#1a1420'; g.fillRect(x - 1, y - 1, 2, 2); mapLabel(g, 'Você', x, y - 14, 11, '#ffffff', heroAccent()); }
+  if (S.wolfQ && !S.wolf.has) { const x = X(S.wolfQ.x / TS), y = Y(S.wolfQ.y / TS); g.fillStyle = blink ? '#ffd040' : '#fff'; g.fillRect(x - 3, y - 3, 6, 6); }
+  // destaque do que está sob o mouse
+  if (mapHover) { const x = X(mapHover.x), y = Y(mapHover.y), r = 14 + (blink ? 2 : 0); g.strokeStyle = '#ffe890'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); }
+  if (V.z > 1) { g.fillStyle = 'rgba(20,12,8,.75)'; g.fillRect(16, H - 34, 92, 20); mapLabel(g, 'Zoom ' + V.z + 'x', 62, H - 24, 12, '#ffe890'); }
   // cartela do título + rosa dos ventos + moldura
   g.font = `bold 18px 'Pixelify Sans', monospace`; const tw = Math.ceil(g.measureText('O Continente das Sete Coroas').width / 2) + 16;
   g.fillStyle = 'rgba(244,228,190,.94)'; g.fillRect(W / 2 - tw, 14, tw * 2, 30); g.strokeStyle = '#5a3e22'; g.lineWidth = 2; g.strokeRect(W / 2 - tw, 14, tw * 2, 30);
   g.fillStyle = '#5a3e22'; g.fillRect(W / 2 - tw - 8, 22, 8, 14); g.fillRect(W / 2 + tw, 22, 8, 14); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3a2414'; g.fillText('O Continente das Sete Coroas', W / 2, 30);
   mapCompass(g, W - 52, H - 56);
   mapFrame(g, W, H);
+}
+
+// ---------- navegação do mapa: zoom, arrastar, dica ----------
+const mapView = { z: 1, x: 0, y: 0 };
+let mapHover = null;
+const MAPZ = [1, 1.5, 2, 3, 4];
+function mapZoom(dir, fx, fy) {
+  const V = mapView, i = MAPZ.indexOf(V.z), nz = MAPZ[clamp((i < 0 ? 0 : i) + dir, 0, MAPZ.length - 1)]; if (nz === V.z) return;
+  const tx = V.x + fx * WW / V.z, ty = V.y + fy * WH / V.z; V.z = nz; V.x = tx - fx * WW / nz; V.y = ty - fy * WH / nz;
+}
+function mapCenter(tx, ty) { const V = mapView; V.x = tx - WW / V.z / 2; V.y = ty - WH / V.z / 2; }
+/** O que está no ponto (em tiles) do mapa: cidade ou ponto de interesse. */
+function mapPick(x, y) {
+  let best = null, bd = 7 / Math.sqrt(mapView.z) + 1;
+  for (const ct of WORLD.cities) { const d = Math.hypot(ct.cx - x, ct.cy - y); if (d < bd) { bd = d; best = { k: 'city', ct, x: ct.cx, y: ct.cy }; } }
+  if (!best) for (const p of WORLD.pois) { if (!WORLD.explored[p.ty * WW + p.tx] || p.type === 'den') continue; const d = Math.hypot(p.tx - x, p.ty - y); if (d < 3) { best = { k: 'poi', p, x: p.tx, y: p.ty }; break; } }
+  return best;
+}
+function mapTipHtml(h) {
+  if (h.k === 'city') { const i = h.ct.i, own = S.owners[i], K = OWNC(own), th = S.threats.some(t => t.city === i);
+    return `<b style="color:${K.color}">${CITIES[i].n}</b>${CITIES[i].cap ? ' (capital)' : ''}<br><small>${own === S.kingdom ? 'Sua cidade' : K.name} • nível ${Math.round(cityLevel(i))}${th ? ' • <span style="color:#ff6a5a">sob ataque!</span>' : ''}<br>${canTravel(i) ? 'Clique para viajar' : 'Longe demais para viajar'}</small>`; }
+  const p = h.p, st = S.pois[p.id] || {}, N = { cave: 'Caverna', shrine: 'Santuário', camp: 'Acampamento de bandidos', ruin: 'Ruína antiga' }[p.type] || p.type;
+  return `<b>${N}</b><br><small>${st.cleared || st.used || st.opened ? 'Já visitado' : 'Ainda não explorado'}</small>`;
 }

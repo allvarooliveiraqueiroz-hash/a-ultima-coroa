@@ -283,11 +283,19 @@ const HERO_OUT = {
 const NINJA_OUT = { body: '#2e2a38', legs: '#24202c', boots: '#16141c', tab: 0, paul: 1, gold: 0, robe: 0, cowl: 0, sash: 1, mask: 0, bracer: 1 };
 // cada classe tem a sua armadura ninja: dá para reconhecer de longe
 const NINJA_CLS = {
-  guerreiro: { body: '#302b3c', legs: '#25202e', heavy: 1 },
-  arqueiro: { body: '#28342a', legs: '#1e2820', boots: '#18140f', paul: 0, quiver: 1, light: 1 },
-  mago: { body: '#2c2248', legs: '#221a38', robe: 1, paul: 0, rune: 1 },
-  assassino: { body: '#1c1a24', legs: '#17151d', boots: '#0e0c12', paul: 0, light: 1 },
-  paladino: { body: '#3c3846', legs: '#2a2632', gold: 1, heavy: 1 },
+  guerreiro: { body: '#2e2a38', legs: '#24202c', boots: '#16141c', heavy: 1, steel: 1 },
+  arqueiro: { body: '#6a4628', legs: '#3a4a2a', boots: '#3a2a1c', paul: 0, quiver: 1, light: 0, cloak: '#2f5e2c', ranger: 1 },
+  mago: { body: '#22306a', legs: '#1a2450', boots: '#1a1428', robe: 1, paul: 0, rune: 1, sleeves: 1, collar: 1, bracer: 0 },
+  assassino: { body: '#17151d', legs: '#121018', boots: '#0a090e', paul: 0, light: 1, wraps: 1 },
+  paladino: { body: '#dcd6ca', legs: '#a8a296', boots: '#6a5a44', gold: 1, heavy: 1, holy: 1 },
+};
+// visual padrão de cada classe no estilo anime (o guerreiro é o herói da foto)
+const NJ_LOOK = {
+  guerreiro: { wpn: 'katana', scarf: 1, scarfc: '#d8282c', accent: '#d0202c', eye: '#e01828', capec: '#5a1420' },
+  arqueiro: { wpn: 'bow', scarf: 1, scarfc: '#3e7a34', accent: '#6ac040', eye: '#38c050', capec: '#2a5426', cape: 1 },
+  mago: { wpn: 'staff', scarf: 0, accent: '#40b0f0', eye: '#40d8ff', capec: '#1a2450' },
+  assassino: { wpn: 'dagger', twin: 1, scarf: 1, scarfc: '#7a36d0', accent: '#a050f0', eye: '#c070ff', mask: 1, hat: 'hood', hoodc: '#1e1a28', capec: '#24203a' },
+  paladino: { wpn: 'hammer', shield: 1, scarf: 0, accent: '#f0c040', eye: '#f0b030', capec: '#2a4a9a', shc: '#2a4a9a', cape: 1 },
 };
 /** Contorno seletivo 16-bit: cada borda usa um tom escuro da cor vizinha (alpha 254 marca contorno). */
 function outlineSel(c) {
