@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Uma versão melhorada e mais difícil de A Última Coroa, com mundo aberto em pixel art -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>A Última Coroa: O Trono de Cinzas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+/* VOICE: épico medieval, sombrio mas aventureiro — RPG de mundo aberto em pixel art
+   IDEA: um continente de sete casas em guerra pelo Trono de Cinzas
+   PICTURE: o próprio jogo — mundo, batalhas, castelos e o lobo companheiro
+   COLOUR/TYPE: roxo-noite, ouro de coroa, cores fortes de cada casa; Pixelify Sans + Press Start 2P
+   LAYOUT: tela cheia; HUD no topo, habilidades embaixo, botões de toque à direita */
+:root{--o:#120c18;--pa:#2a2038;--pb:#3b2f52;--gold:#ffd040;--tx:#f4ead8}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#140e1c;touch-action:none;font-family:'Pixelify Sans',monospace;color:var(--tx)}
+canvas#c{position:fixed;inset:0;display:block}
+.pxf{font-family:'Press Start 2P',monospace;line-height:1.4}
+.hidden{display:none!important}
+.ts{text-shadow:2px 2px 0 var(--o)}
+.scr{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow-y:auto}
+.scr.on{display:flex}
+.box{background:var(--pa);border:4px solid var(--o);box-shadow:inset 0 0 0 3px var(--pb),0 4px 0 var(--o);padding:14px}
+.b{font-family:inherit;font-weight:700;font-size:17px;color:var(--o);background:var(--gold);border:3px solid var(--o);box-shadow:inset -3px -3px 0 rgba(0,0,0,.28),inset 3px 3px 0 rgba(255,255,255,.45),0 3px 0 var(--o);padding:9px 14px;cursor:pointer;min-height:44px;line-height:1.1}
+.b:active{transform:translateY(3px);box-shadow:inset -3px -3px 0 rgba(0,0,0,.28),inset 3px 3px 0 rgba(255,255,255,.45)}
+.b:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.b.red{background:#b8382c;color:#fff}.b.blue{background:#2f62a8;color:#fff}.b.grn{background:#6cc85a}.b.dk{background:var(--pb);color:var(--tx)}
+.b[disabled]{filter:grayscale(1) brightness(.6);cursor:default}
+.b.mini{font-size:13px;min-height:30px;padding:4px 8px;margin-left:8px}
+.coin{display:inline-block;width:11px;height:11px;background:#ffd040;border:2px solid #8a5a10;box-shadow:inset -2px -2px 0 #e0a020;vertical-align:-1px;margin-right:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* título */
+#title{justify-content:space-between;background:linear-gradient(rgba(14,10,22,.78),rgba(14,10,22,.15) 45%,rgba(14,10,22,.85))}
+.logo{text-align:center;margin-top:5vh}
+.logo h1{font-size:clamp(26px,7vw,60px);color:var(--gold);text-shadow:4px 4px 0 #8a2a1a,8px 8px 0 var(--o)}
+.logo h2{font-size:clamp(12px,2.6vw,20px);color:#c8d8ff;margin-top:14px;text-shadow:3px 3px 0 var(--o)}
+.logo p{font-size:clamp(14px,3.5vw,20px);margin-top:14px}
+.tmenu{display:flex;flex-direction:column;gap:10px;align-items:center;margin-bottom:5vh;width:min(330px,88vw)}
+.tmenu .b{width:100%;font-size:19px}
+.foot{font-size:13px;opacity:.8;text-align:center}
+/* novo jogo */
+#newg{justify-content:flex-start;background:rgba(14,10,22,.9)}
+.ngh{font-size:clamp(14px,3.6vw,22px);color:var(--gold);text-align:center;margin:8px 0 4px}
+.ngs{font-size:15px;text-align:center;margin-bottom:14px;opacity:.9;max-width:700px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;width:min(100%,1100px)}
+.card{cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;transition:transform .1s}
+.card:hover{transform:translateY(-3px)}
+.card.sel{box-shadow:inset 0 0 0 3px var(--gold),0 4px 0 var(--o)}
+.card canvas{image-rendering:pixelated}
+.card h3{font-size:20px}.card .t2{font-size:14px;color:var(--gold)}.card p{font-size:14px;line-height:1.3}
+.pw{font-size:13px;background:#1e1730;border:2px solid var(--o);padding:6px;width:100%;text-align:left;line-height:1.4}
+.pw b{color:var(--gold)}
+.sw,.diffs{display:flex;gap:6px;margin:6px 0;flex-wrap:wrap}.sw .b{min-width:40px}
+.sw .b.wsel{outline:3px solid #ffd040;outline-offset:1px}.ward{display:flex;flex-direction:column;gap:6px}.wprev{display:flex;gap:8px;justify-content:center;background:rgba(0,0,0,.25);border-radius:8px;padding:6px}.wprev canvas{width:84px;height:102px;image-rendering:pixelated}
+.figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px}.fig{display:flex;flex-direction:column;align-items:center;padding:6px;cursor:pointer;color:inherit;font:inherit}.fig canvas{image-rendering:pixelated}.wbody>b{display:block;margin-top:4px}
+.ngnav{display:flex;gap:10px;margin:16px 0 8px;flex-wrap:wrap;justify-content:center}
+.nm{font-family:inherit;font-size:20px;padding:10px;border:3px solid var(--o);background:#1e1730;color:var(--tx);width:min(320px,86vw);text-align:center;user-select:text;-webkit-user-select:text}
+/* HUD */
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none}
+#hud .p{pointer-events:auto}
+.htop{position:absolute;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:4px;width:min(300px,52vw)}
+.hrow{display:flex;justify-content:space-between;font-size:14px;font-weight:700;text-shadow:2px 2px 0 var(--o);gap:6px}
+.bar{position:relative;height:14px;background:#140e1c;border:3px solid var(--o);box-shadow:inset 0 0 0 1px #4a3d66}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:#e84a4a;box-shadow:inset 0 3px 0 rgba(255,255,255,.3)}
+.bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;text-shadow:1px 1px 0 #000;line-height:1}
+.bar.st{height:8px}.bar.st i{background:#6cc85a}.bar.xp{height:8px}.bar.xp i{background:#5aa8ff}
+#wolfH{display:none;align-items:center;gap:6px;font-size:12px;font-weight:700;text-shadow:1px 1px 0 var(--o)}
+#wolfH .bar{flex:1;height:8px}#wolfH .bar i{background:#a8c8ff}
+#obj{position:absolute;left:50%;transform:translateX(-50%);top:max(8px,env(safe-area-inset-top));max-width:min(46vw,520px);background:rgba(18,12,24,.78);border:2px solid var(--gold);padding:5px 10px;font-size:14px;text-align:center;display:none}
+#mini{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:min(170px,30vw);aspect-ratio:7/5;border:3px solid var(--o);box-shadow:0 0 0 2px var(--pb);image-rendering:pixelated;background:#24427e}
+.mnav{position:absolute;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + min(170px,30vw) * 5 / 7 + 12px);display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;width:min(230px,40vw)}
+.mnav .b{font-size:12px;min-height:34px;padding:4px 7px}
+#sbar{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:6px}
+.sk{position:relative;width:58px;height:58px;background:#2a2038;border:3px solid var(--o);box-shadow:inset 0 0 0 2px #4a3d66;color:var(--tx);font-family:inherit;overflow:hidden;cursor:pointer;pointer-events:auto}
+.sk.pw{background:#3a2a1a;box-shadow:inset 0 0 0 2px #a07818}.sk.pt{background:#3a1a2a;box-shadow:inset 0 0 0 2px #a83a5a}
+.sk .kn{position:absolute;left:3px;top:2px;font-size:11px;color:var(--gold)}
+.sk .nm2{position:absolute;left:0;right:0;top:20px;font-size:10px;font-weight:700;text-align:center}
+.sk .rk{position:absolute;left:0;right:0;bottom:2px;font-size:10px;text-align:center;color:#ffd040}
+.sk .cdv{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.65)}
+#boss{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(8px,env(safe-area-inset-bottom)) + 72px);width:min(520px,80vw);display:none;text-align:center}
+#boss b{font-size:15px;text-shadow:2px 2px 0 var(--o);color:#ff8a7a}
+#boss .bar{height:16px;margin-top:3px}#boss .bar i{background:#c83030}
+#toast{position:fixed;left:50%;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 140px);transform:translateX(-50%) translateY(20px);opacity:0;z-index:30;background:rgba(18,12,24,.92);border:3px solid var(--gold);padding:8px 14px;font-size:15px;max-width:min(560px,90vw);text-align:center;pointer-events:none;transition:opacity .2s,transform .2s}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#bnr{position:fixed;left:0;right:0;top:30%;text-align:center;z-index:25;font-family:'Press Start 2P',monospace;font-size:clamp(16px,4vw,32px);color:var(--gold);text-shadow:3px 3px 0 #8a2a1a,6px 6px 0 var(--o);opacity:0;pointer-events:none}
+#bnr.show{animation:bn 2.4s ease forwards}
+@keyframes bn{0%{opacity:0;transform:scale(1.4)}12%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0}}
+/* toque */
+#tbtn{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 70px);z-index:6;width:170px;height:170px}
+#tbtn button{position:absolute;border-radius:50%;border:3px solid var(--o);font-family:inherit;font-weight:700;color:var(--o);box-shadow:inset -3px -3px 0 rgba(0,0,0,.3)}
+#tAtk{right:0;bottom:0;width:84px;height:84px;background:#e8584a;color:#fff!important;font-size:16px}
+#tRoll{right:92px;bottom:4px;width:58px;height:58px;background:#6cc85a;font-size:12px}
+#tUse{right:16px;bottom:94px;width:58px;height:58px;background:var(--gold);font-size:12px}
+#tWolf{right:94px;bottom:74px;width:50px;height:50px;background:#a8c8ff;font-size:11px}
+@media (max-width:700px){.sk{width:46px;height:46px}.sk .nm2{top:16px;font-size:8px}#sbar{left:max(8px,env(safe-area-inset-left));transform:none;gap:4px}.htop{width:min(240px,50vw)}#obj{top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 56px);max-width:90vw;font-size:12px}}
+@media (pointer:coarse){#sbar{left:max(8px,env(safe-area-inset-left));transform:none}}
+/* diálogo e modal */
+#dlg,#md{z-index:40;background:rgba(14,10,22,.72)}
+#dlg.on,#md.on{display:flex}
+.dbox{width:min(560px,94vw);max-height:88vh;overflow-y:auto}
+.dbox h2{font-size:clamp(13px,3vw,18px);color:var(--gold);margin-bottom:10px}
+.dbox p,.dbox li{font-size:16px;line-height:1.4;margin-bottom:8px}.dbox ul{padding-left:18px}
+.dbtn{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:10px}
+.mbox{width:min(720px,96vw);max-height:90vh;overflow-y:auto;position:relative}
+.mhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
+.mhd h2{font-size:clamp(12px,2.8vw,17px);color:var(--gold)}
+.row{display:flex;align-items:center;gap:10px;background:#1e1730;border:2px solid var(--o);padding:8px;margin-bottom:6px}
+.row canvas{image-rendering:pixelated;flex:none}
+.row .tx{flex:1;min-width:0}.row .tx b{display:block;font-size:16px}.row .tx small{display:block;font-size:13px;opacity:.9;line-height:1.3}
+.row .bs{display:flex;flex-direction:column;gap:4px;flex:none}.row .bs .b{font-size:14px;padding:6px 10px}
+.sec{font-size:15px;color:var(--gold);margin:12px 0 6px;font-weight:700;display:flex;align-items:center}
+.kv{display:grid;grid-template-columns:auto auto auto auto;gap:2px 10px;font-size:13px;margin-top:6px}.kv span:nth-child(odd){opacity:.75}
+.lock{display:inline-block;font-size:12px;color:#ff8a7a;margin-top:3px}
+.pips{display:flex;gap:3px;margin-top:4px}.pips i{width:12px;height:8px;background:#140e1c;border:2px solid var(--o)}.pips i.on{background:var(--gold)}
+.loot .row{background:#2a1f3a}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="title" class="scr on">
+  <div class="logo"><h1 class="pxf">A ÚLTIMA<br>COROA</h1><h2 class="pxf">O TRONO DE CINZAS</h2><p class="ts">Cinco casas. Um trono. Uma maré cinzenta. Só um rei vai sobrar.</p></div>
+  <div class="tmenu">
+    <button class="b" id="tCont">Continuar</button>
+    <button class="b grn" id="tNew">Novo jogo</button>
+    <button class="b blue" id="tArena">Arena das Eras</button>
+    <button class="b dk" id="tHelp">Como jogar</button>
+    <button class="b dk" id="tMute">Som: ligado</button>
+    <p class="foot ts">PC: WASD + mouse, Espaço rola, 1-4 habilidades • Celular: arraste e toque nos botões<br>Enter: continuar ou jogo rápido</p>
+  </div>
+</div>
+<div id="newg" class="scr"><div class="ngh pxf" id="ngT">Escolha sua casa</div><div class="ngs ts" id="ngS"></div><div class="grid" id="ngG"></div><div class="ngnav" id="ngN"></div></div>
+<div id="hud" class="hidden">
+  <div class="htop">
+    <div class="hrow"><span id="hName"></span><span id="hLvl"></span></div>
+    <div class="bar"><i id="hpF"></i><span id="hpT"></span></div>
+    <div class="bar st"><i id="stF"></i></div>
+    <div class="bar xp"><i id="xpF"></i></div>
+    <div class="hrow"><span><i class="coin"></i><span id="hGold"></span></span><span id="hDay"></span></div>
+    <div id="wolfH"><span id="wolfN"></span><div class="bar"><i id="wolfF"></i></div></div>
+  </div>
+  <div id="obj"></div>
+  <canvas id="mini" width="210" height="150" class="p"></canvas>
+  <div class="mnav p"><button class="b dk" data-m="hero">Herói</button><button class="b dk" data-m="skills">Habil.</button><button class="b dk" data-m="map">Mapa</button><button class="b dk" data-m="kingdom">Reinos</button><button class="b dk" data-m="menu">Menu</button></div>
+  <div id="boss"><b id="bossN"></b><div class="bar"><i id="bossF"></i></div></div>
+  <div id="sbar" class="p"></div>
+</div>
+<div id="tbtn" class="hidden"><button id="tAtk">ATACAR</button><button id="tRoll">ROLAR</button><button id="tUse">USAR</button><button id="tWolf">ANIMAL</button></div>
+<div id="toast"></div><div id="bnr"></div>
+<div id="md" class="scr"><div class="box mbox"><div class="mhd"><h2 class="pxf" id="mdT"></h2><button class="b red" id="mdX" aria-label="Fechar">X</button></div><div id="mdB"></div></div></div>
+<div id="dlg" class="scr"><div class="box dbox"><h2 class="pxf" id="dlgT"></h2><div id="dlgB"></div><div class="dbtn" id="dlgN"></div></div></div>
+<!--SCRIPTS-->
+</body>
+</html>

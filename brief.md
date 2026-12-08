@@ -1,0 +1,31 @@
+# A Última Coroa: O Trono de Cinzas — brief
+
+**Uma frase:** RPG de ação em pixel art em mundo aberto, onde você parte de plebeu, conquista 15 cidades de 5 casas rivais e derrota o Rei Cinzento para se tornar o último rei.
+
+- **Jogador:** um herói (Guerreiro, Arqueiro, Mago, Assassino ou Paladino) com 4 habilidades de rank 1–5 e 3 talentos; companheiro lobo após a missão do lobo.
+- **Loop:** explorar o mundo (6 regiões, névoa de guerra) → acampamentos, cavernas, ruínas, santuários → missões (patrulha, defesa, ataque, infiltração, trono) → conquistar cidades, recrutar exército, melhorar o reino → resistir à coalizão e à Maré Cinzenta → Cidadela.
+- **Combate:** ataques telegrafados, rolamento com i-frames, efeitos de status, elites com afixos, chefes com 3 fases.
+- **Arena das Eras:** modo de ondas infinitas em 5 eras, com bênçãos e recorde salvo.
+- **Dificuldade:** Normal / Difícil / Lenda; ajustes em config.js.
+- **Controles:** WASD mover, J/clique atacar, Espaço rolar, 1–4 habilidades, R poder do rei, F poção, E interagir, M mapa, C herói, H habilidades. Toque: joystick e botões.
+
+## v4 — heroína, história e quadro de guerra
+- Heroína da sua casa (Sigrid, Aurelia, Ignia, Nerys, Lyra) entra após o lobo, luta ao seu lado com golpe especial a cada 11s, cai e levanta como o lobo.
+- História em 9 capítulos com objetivo na tela (★), recompensas e seta guia (vermelha para vila atacada, dourada para a missão).
+- Quadro de Guerra no Mapa: viagem rápida para suas cidades, "Defender já" e portão de cidades inimigas vizinhas.
+- Visual: herói/heroína, cabelo espetado ou rabo de cavalo, cachecol vermelho animado, faixa ninja.
+- Lobo: ataca o mesmo alvo que você, mais forte, se cura fora de combate.
+
+## v5 — sete casas, animais e estilo Assino Guerreiro
+- Duas casas novas: **Umbra** (Casa do Corvo Sombrio, clã ninja das florestas rubras, castelos-pagode, pétalas caindo) e **Rochedo** (Casa do Urso de Pedra, montanhas do noroeste). 21 cidades.
+- Cada casa tem seu animal, que vira seu companheiro: lobo de gelo, leão, **dragão**, serpente do mar, cervo, corvo gigante, urso. Cada um com habilidade própria no nível 5.
+- Estilo **Assino Guerreiro** (padrão): armadura escura com detalhes rubros, cachecol vermelho cobrindo a boca, olhos vermelhos, cabelo espetado, katana. Opção "Clássico".
+- Heroínas novas: Akane (Umbra) e Hilda (Rochedo); todas as heroínas no estilo ninja com a cor da casa.
+- Saves antigos são migrados.
+
+## v6 — Guarda-roupa (figurinos)
+- Guarda-roupa abre na criação do personagem, em Herói → Guarda-roupa e no menu de pausa.
+- 8 figurinos prontos (Assino Rubro, Samurai Branco, Sombra da Noite, Cavaleiro Real, Rei Dourado, Caçador da Mata, Lâmina de Gelo, Dragão de Fogo).
+- Peça por peça: cabeça (faixa, capuz, elmo, chapéu, coroa, nada), máscara, capa, cachecol, arma (classes corpo a corpo), escudo, e cores de roupa, calça, botas, detalhes, cachecol, capa, faixa, capuz, máscara e olhos.
+- Corpo e cabelo podem ser trocados a qualquer momento; até 6 figurinos próprios guardados no aparelho.
+- O figurino fica no save (S.outfit) e a cor dos detalhes muda a cor do golpe.

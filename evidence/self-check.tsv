@@ -1,0 +1,18 @@
+time	2026-12-07 04:52:34
+not_assessed	keep	the brief has no Keep section
+browser	HeadlessChrome/158.0.0.0
+scene	play	0	title
+measure	step-time	play	0.260	3.700	30
+lane	play	stop	0.5	54
+uncaught	play	0
+text	play	html	400,60,880,120	93.0	12.93	inside	A ÚLTIMA
+text	play	html	470,234,810,254	33.0	13.27	inside	O TRONO DE CINZAS
+text	play	html	334,272,946,296	25.5	15.87	inside	Cinco casas. Um trono. Uma maré cinzenta. Só um rei vai sobr
+text	play	html	594,415,686,437	25.5	9.20	inside	Novo jogo
+text	play	html	567,470,713,492	25.5	6.12	inside	Arena das Eras
+text	play	html	585,525,695,547	25.5	10.27	inside	Como jogar
+text	play	html	590,580,690,602	25.5	10.27	inside	Som: ligado
+text	play	html	496,624,784,656	18.0	10.32	inside	PC: WASD + mouse, Espaço rola, 1-4 habilidades • Celular: ar
+screen	play	drawn
+shot	play	prototypes/a-ultima-coroa/evidence/play.png
+not_assessed	responds	no key reached the play scene: start --keys with what leaves the title
