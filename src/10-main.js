@@ -75,7 +75,7 @@ window.game = {
   hold(code, on) { on ? down.add(code) : down.delete(code); },
   get events() { return events; },
   step(n = 1, draw = true) { for (let i = 0; i < n; i++) step(); if (draw) drawFrame(STEP); },
-  debug: { startMission: (...a) => startMission(...a), startArena: () => startArena(), goWorld: () => goWorld(), quickStart, gainXp: x => gainXp(x), gainFame: f => gainFame(f), advanceDay: () => advanceDay(), gfx: { genHero16, genHeroHD, humanToHD, npcLook, rimShade, playerLook, sprite }, api: { CITIES, ADJ, CLS, SK, KING, UNITS, ARMYCAP, RANKS, unitCost: t => unitCost(t), checkEnd: () => checkEnd(), itemScore: i => itemScore(i), potMax: () => potMax(), cityLevel: i => cityLevel(i), freeWolf: () => freeWolf(), get WORLD() { return WORLD; } }, get G() { return G; }, get P() { return P; }, get S() { return S; } },
+  debug: { startMission: (...a) => startMission(...a), startArena: () => startArena(), goWorld: () => goWorld(), quickStart, gainXp: x => gainXp(x), gainFame: f => gainFame(f), advanceDay: () => advanceDay(), gfx: { genHero16, genHeroHD, genChibi, humanToHD, npcLook, rimShade, playerLook, sprite }, api: { CITIES, ADJ, CLS, SK, KING, UNITS, ARMYCAP, RANKS, unitCost: t => unitCost(t), checkEnd: () => checkEnd(), itemScore: i => itemScore(i), potMax: () => potMax(), cityLevel: i => cityLevel(i), freeWolf: () => freeWolf(), get WORLD() { return WORLD; } }, get G() { return G; }, get P() { return P; }, get S() { return S; } },
 };
 buildAtlas();
 if (scene === 'figures') { hideAll(); }

@@ -50,3 +50,9 @@
 - Mapa: zoom (roda do mouse ou +/−), arrastar, botões "Eu" e "Tudo", dica ao passar o mouse (dono, nível, ataque), legenda e janela maior.
 - Controles do PC: tela "Controles (teclas)" na tela inicial e na pausa; clique numa ação e aperte a tecla nova (troca se já estiver em uso), "Voltar ao padrão". Salvo no navegador; a barra de habilidades mostra as teclas escolhidas.
 - Testado: campanhas completas (arqueiro casa 4, assassino casa 2) vencidas sem erros; teclas trocadas funcionam.
+
+## v10 — Personagens chibi anime do zero
+- Novo gerador `src/02-gfxz-chibi.js` (substitui o HD em todo o jogo): cabeça grande (~40% da altura), cabelo volumoso arredondado com mechas, franja em pontas e anel de brilho, olhos grandes de anime (cílio grosso, íris em degradê, dois brilhos), corpo pequeno e pernas mais longas.
+- Mantém a roupa de cada classe (guerreiro da foto, arqueiro verde, mago azul, assassino encapuzado, paladino branco e dourado), heroína com cílios e blush, soldados/reis/NPCs também em chibi.
+- Retrato do HUD recortado para o rosto chibi.
+- Testado: campanhas completas (guerreiro casa 1, mago casa 5) vencidas sem erros.

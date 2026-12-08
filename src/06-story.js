@@ -19,7 +19,7 @@ function heroineLook() {
   if (H.c === 'assassino') HLOOK.head = 'hood'; HLOOKK = key; return HLOOK;
 }
 function heroinePortrait(sz) {
-  const s = genHeroHD(heroineLook(), 0, 'i', 0), [c, g] = mkCv(sz, sz); g.imageSmoothingEnabled = false; const k = Math.max(1, Math.floor(sz / s.height));
+  const s = genChibi(heroineLook(), 0, 'i', 0), [c, g] = mkCv(sz, sz); g.imageSmoothingEnabled = false; const k = Math.max(1, Math.floor(sz / s.height));
   g.fillStyle = '#1a1424'; g.fillRect(0, 0, sz, sz); g.drawImage(rimShade(s), Math.round((sz - s.width * k) / 2), Math.round((sz - s.height * k) / 2), s.width * k, s.height * k);
   try { return c.toDataURL(); } catch (e) { return ''; }
 }
