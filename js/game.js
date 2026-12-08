@@ -315,6 +315,7 @@ function playerHit(t, mult, opts) {
   const w = weapon(); if (w && w.dur > 0) { w.dur -= 1; if (w.dur === Math.floor(w.maxDur * 0.25)) msg('Sua arma está desgastada: atributos reduzidos. Repare com a Nina.', '#fc8'); if (w.dur <= 0) { w.dur = 0; msg('Sua arma quebrou! Repare na ferraria.', '#f66'); } }
   gainProf(WEAPON_TYPES[wType()].skill, opts.art ? 2 : 0.8);
   if (dualActive()) { gainProf('gemeas', opts.art && opts.art.dual ? 2.4 : 0.6); const o = offhand(); if (o.dur > 0) o.dur -= 1; }
+  if (crit) rumble(0.25, 60);
   G.hitstop = Math.max(G.hitstop || 0, crit ? 0.07 : opts.art ? (opts.art.hits.length > 4 ? 0.025 : 0.05) : 0.025);
   if (opts.art && opts.art.unique) gainProf('reflexo', 2);
   for (let i = 0; i < 6; i++) part(t.x, t.y, rand(-120, 120), rand(-120, 120), opts.color || '#fff', 0.3, 2);
@@ -374,7 +375,7 @@ function hurtPlayer(dmg, src, o) {
   dmg = Math.max(1, Math.round(dmg));
   if (S.duel && S.duel.active) { S.duel.firstHit = S.duel.firstHit || 'npc'; if (S.duel.mode === 'total') dmg = Math.min(dmg, P.hp - 1); }
   P.hp -= dmg; pl.hitFlash = 0.15; pl.combatT = 0; G.shake = Math.max(G.shake, 6);
-  ftext(pl.x, pl.y - 26, '-' + dmg, '#ff5a5a', 17); Audio2.sfx('hurt');
+  ftext(pl.x, pl.y - 26, '-' + dmg, '#ff5a5a', 17); Audio2.sfx('hurt'); rumble(Math.min(1, 0.35 + dmg / maxHp() * 2), 160);
   if (o.poison && Math.random() < 0.4) { pl.poison = 8; msg('Você foi envenenado!', '#b7f'); }
   if (o.stun) { pl.state = 'stun'; pl.st = o.stun; }
   const a = armor(); if (a && a.dur > 0) a.dur -= 1;
@@ -444,39 +445,40 @@ function updatePlayer(dt) {
   }
   // movimento
   let fw = 0, rt = 0;
-  if (Input.any('w', 'arrowup')) fw += 1; if (Input.any('s', 'arrowdown')) fw -= 1;
-  if (Input.any('a')) rt -= 1; if (Input.any('d')) rt += 1;
+  if (Input.actDown('up')) fw += 1; if (Input.actDown('down')) fw -= 1;
+  if (Input.actDown('left')) rt -= 1; if (Input.actDown('right')) rt += 1;
+  fw += Input.move.y; rt += Input.move.x;
   const yaw = G.camYaw != null ? G.camYaw : -Math.PI / 2;
   let mx = Math.cos(yaw) * fw - Math.sin(yaw) * rt, my = Math.sin(yaw) * fw + Math.cos(yaw) * rt;
   const ml = Math.hypot(mx, my); if (ml) { mx /= ml; my /= ml; }
   pl.moving = ml > 0;
   const move = (f) => { if (ml) { moveEnt(pl, mx * d.spd * f * dt, my * d.spd * f * dt); pl.walk += dt * f; if (pl.state !== 'pre') pl.facing = Math.atan2(my, mx); if (slotted('corrida')) gainProf('corrida', dt * 0.25 * f); } };
-  if (Input.hit('t')) { if (pl.lock) pl.lock = null; else { let best = null, bd = 380; for (const e of playerTargets()) { const dd = dist(pl, e); if (dd < bd) { bd = dd; best = e; } } pl.lock = best; } }
+  if (Input.act('lock')) { if (pl.lock) pl.lock = null; else { let best = null, bd = 380; for (const e of playerTargets()) { const dd = dist(pl, e); if (dd < bd) { bd = dd; best = e; } } pl.lock = best; } }
 
   switch (pl.state) {
     case 'dead': pl.st -= dt; return;
     case 'stun': pl.st -= dt; if (pl.st <= 0) pl.state = 'idle'; return;
     case 'idle': {
       move(1);
-      if (Input.hit('j', 'mouse0') && pl.atkCd <= 0) { pl.state = 'attack'; pl.st = 0; pl.atkDur = 0.34 / d.atkSpd; pl.atkDone = false; pl.facing = aimAngle(); Audio2.sfx('swing'); break; }
+      if (Input.act('attack') && pl.atkCd <= 0) { pl.state = 'attack'; pl.st = 0; pl.atkDur = 0.34 / d.atkSpd; pl.atkDone = false; pl.facing = aimAngle(); Audio2.sfx('swing'); break; }
       const arts = availableArts();
       for (let i = 0; i < arts.length; i++) {
-        if (Input.hit(ART_KEYS[i])) {
+        if (Input.act('art' + (i + 1))) {
           const a = arts[i];
           if ((pl.cds[a.id] || 0) > 0) { ftext(pl.x, pl.y - 30, 'Em recarga', '#aab'); break; }
           if (S.kind === 'town' && !(S.duel && S.duel.active)) { msg('Zona Segura: golpes não causam dano aqui.', '#aab'); }
-          pl.state = 'pre'; pl.preArt = a; pl.preKey = ART_KEYS[i]; pl.preT = 0; Audio2.sfx('charge'); break;
+          pl.state = 'pre'; pl.preArt = a; pl.preKey = 'art' + (i + 1); pl.preT = 0; Audio2.sfx('charge'); break;
         }
       }
       if (pl.state !== 'idle') break;
-      if (Input.hit(' ') && pl.rollCd <= 0) { pl.state = 'roll'; pl.st = 0; pl.rollDir = ml ? Math.atan2(my, mx) : pl.facing; pl.inv = 0.26; Audio2.sfx('roll'); break; }
-      if (Input.hit('k', 'mouse2')) { pl.state = 'parry'; pl.parryT = 0; pl.facing = aimAngle(); break; }
-      if (Input.hit('g')) throwKnife();
-      if (Input.hit('z')) useItem('pocao');
-      if (Input.hit('x')) useItem('cristal');
-      if (Input.hit('c')) useItem('teleporte');
-      if (Input.hit('q')) doSwitch();
-      if (Input.hit('e', 'enter')) interact();
+      if (Input.act('roll') && pl.rollCd <= 0) { pl.state = 'roll'; pl.st = 0; pl.rollDir = ml ? Math.atan2(my, mx) : pl.facing; pl.inv = 0.26; Audio2.sfx('roll'); break; }
+      if (Input.act('parry')) { pl.state = 'parry'; pl.parryT = 0; pl.facing = aimAngle(); break; }
+      if (Input.act('knife')) throwKnife();
+      if (Input.act('potion')) useItem('pocao');
+      if (Input.act('crystal')) useItem('cristal');
+      if (Input.act('teleport')) useItem('teleporte');
+      if (Input.act('switch')) doSwitch();
+      if (Input.act('interact')) interact();
       break;
     }
     case 'attack': {
@@ -493,14 +495,14 @@ function updatePlayer(dt) {
       move(0.3); pl.preT += dt; pl.facing = aimAngle();
       const a = pl.preArt;
       if (Math.random() < 0.6) part(pl.x + Math.cos(pl.facing) * 20 + rand(-6, 6), pl.y + Math.sin(pl.facing) * 20 + rand(-6, 6), 0, -30, a.color, 0.4, 2.5);
-      if (!Input.down[pl.preKey] && pl.preT < a.pre) { pl.state = 'idle'; ftext(pl.x, pl.y - 30, 'Postura desfeita', '#aab', 12); break; }
+      if (!Input.actDown(pl.preKey) && pl.preT < a.pre) { pl.state = 'idle'; ftext(pl.x, pl.y - 30, 'Postura desfeita', '#aab', 12); break; }
       if (pl.preT >= a.pre) startArt(a);
       break;
     }
     case 'art': updateArt(dt); break;
     case 'post': {
       pl.st -= dt;
-      if (Input.hit('q')) doSwitch();
+      if (Input.act('switch')) doSwitch();
       if (pl.st <= 0) pl.state = 'idle';
       break;
     }
@@ -976,7 +978,7 @@ function updateDungeon(dt) {
   }
   if (slotted('deteccao')) gainProf('deteccao', dt * 0.12);
 }
-function hurtPlayerRaw(dmg, cause) { if (pl.inv > 0) return; P.hp -= dmg; pl.hitFlash = 0.2; ftext(pl.x, pl.y - 26, '-' + dmg, '#ff5a5a', 17); Audio2.sfx('hurt'); G.shake = 8; if (P.hp <= 0) playerDied(cause); }
+function hurtPlayerRaw(dmg, cause) { if (pl.inv > 0) return; P.hp -= dmg; rumble(0.4, 120); pl.hitFlash = 0.2; ftext(pl.x, pl.y - 26, '-' + dmg, '#ff5a5a', 17); Audio2.sfx('hurt'); G.shake = 8; if (P.hp <= 0) playerDied(cause); }
 
 // ---------- Laço principal ----------
 function update(dt) {

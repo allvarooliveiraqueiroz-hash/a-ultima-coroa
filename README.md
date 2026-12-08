@@ -4,7 +4,7 @@ RPG de ação em 3D, em terceira pessoa, no navegador: um castelo flutuante de 1
 
 ## Como jogar
 
-Abra `index.html` num navegador com WebGL (ou sirva a pasta com `python3 -m http.server`). Precisa de teclado e mouse.
+Abra `index.html` num navegador com WebGL (ou sirva a pasta com `python3 -m http.server`). Funciona com teclado e mouse, com controle (gamepad) e no celular, com controles de toque. As teclas abaixo são as padrão e podem ser trocadas em **Configurações** (na tela inicial ou em Menu → Sistema).
 
 | Tecla | Ação |
 |---|---|
@@ -22,6 +22,18 @@ Abra `index.html` num navegador com WebGL (ou sirva a pasta com `python3 -m http
 | E | Interagir |
 | F | Modo foto (câmera de frente, sem HUD) |
 | Tab / I | Menu |
+
+### Celular
+
+Joystick à esquerda para andar. Arraste no lado direito para girar a câmera (para cima ou para baixo, zoom); um toque rápido ali dá um golpe livre. Os botões do lado direito servem para golpe, rolar, aparar, travar mira, interagir e Switch. Os golpes de espada ficam na fileira de baixo: segure para carregar. Itens, menu, modo foto e tela cheia ficam à esquerda. Funciona melhor com o celular na horizontal.
+
+### Controle
+
+Analógico esquerdo move, direito gira a câmera. A golpe, B rola, X apara, Y interage, RT (segurar) usa o golpe de espada escolhido com ← →, LB trava a mira, RB faz Switch, LT poção, Start menu. Nas janelas, o direcional move o foco, A confirma e B volta.
+
+### Configurações
+
+Teclas remapeáveis, sensibilidade e inversão da câmera, distância da câmera, tamanho e opacidade dos botões de toque, zona morta e vibração do controle, qualidade gráfica (baixa, média, alta) e volume.
 
 ## Sistemas
 
@@ -43,6 +55,8 @@ O progresso é salvo no `localStorage` do navegador.
 
 - `js/data.js`: armas, golpes, skills, itens, andares, inimigos e chefes
 - `js/engine.js`: entrada, áudio sintetizado e geração de mapas
+- `js/controls.js`: ações configuráveis, configurações salvas, controle (gamepad) e controles de toque
+- `js/settings.js`: tela de Configurações
 - `js/render3d.js`: mundo 3D (Three.js), modelos cel-shaded, animações e câmera em 3ª pessoa
 - `js/vendor/three.min.js`: Three.js r128 (licença MIT em `THREE-LICENSE.txt`)
 - `js/game.js`: estado, combate, IA, chefes, duelos e eventos

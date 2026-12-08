@@ -72,6 +72,7 @@ const UI = {
             ${has ? '<button class="primary" data-act="cont">Continuar</button>' : ''}
             <button class="${has ? '' : 'primary'}" data-act="new">Novo personagem</button>
             <button data-act="help">Controles</button>
+            <button data-act="settings">Configurações</button>
           </div>
           ${mon.length ? `<p class="small">Monumento dos Caídos: ${mon.length} nome(s) gravado(s).</p>` : ''}
           <p class="small">Jogo original de ação e RPG. Teclado e mouse.</p>
@@ -80,6 +81,7 @@ const UI = {
       cont: () => { if (loadSave()) { this.close(); startWorld(false); } },
       new: () => { if (has) this.confirm('Criar um novo personagem apaga o progresso salvo. Continuar?', () => this.create()); else this.create(); },
       help: () => this.help(() => this.title()),
+      settings: () => this.settings(() => this.title()),
       close: () => {},
     }, 'full');
   },
@@ -150,7 +152,8 @@ const UI = {
       unequip: (d) => { P.equip[d.v] = null; this.refresh(); },
       use: (d) => { if (useItem(d.v)) this.refresh(); else this.refresh(); },
       save: () => { if (S.kind === 'arena') { msg('Não dá para salvar durante uma luta de chefe.', '#f99'); return; } saveGame(); this.refresh(); },
-      mute: () => { Audio2.muted = !Audio2.muted; this.refresh(); },
+      mute: () => { CFG.muted = !CFG.muted; saveCfg(); this.refresh(); },
+      settings: () => this.settings(() => this.menu('sistema')),
       help: () => this.help(() => this.menu('sistema')),
       quit: () => this.confirm(P.hardcore ? 'Voltar ao título? O progresso desde o último salvamento se perde.' : 'Voltar ao título? Salve antes se quiser manter o progresso.', () => { G.running = false; S = null; this.title(); }, () => this.menu('sistema')),
     };
@@ -161,7 +164,7 @@ const UI = {
       if (tab === 'skills') body = this.skillsTab();
       if (tab === 'itens') body = this.itemsTab();
       if (tab === 'missoes') body = this.questsTab();
-      if (tab === 'sistema') body = `<div class="sec"><p>Modo: <b>${P.hardcore ? 'Coroa de Ferro (morte permanente)' : 'Padrão'}</b></p><div class="btns left"><button data-act="save">Salvar agora</button><button data-act="mute">${Audio2.muted ? 'Ligar som' : 'Desligar som'}</button><button data-act="help">Controles</button><button class="danger" data-act="quit">Voltar ao título</button></div><p class="note">O jogo salva automaticamente ao derrotar um chefe e ao descansar na estalagem. O salvamento fica só neste navegador.</p></div>`;
+      if (tab === 'sistema') body = `<div class="sec"><p>Modo: <b>${P.hardcore ? 'Coroa de Ferro (morte permanente)' : 'Padrão'}</b></p><div class="btns left"><button data-act="save">Salvar agora</button><button data-act="settings">Configurações</button><button data-act="mute">${Audio2.muted ? 'Ligar som' : 'Desligar som'}</button><button data-act="help">Controles</button><button class="danger" data-act="quit">Voltar ao título</button></div><p class="note">O jogo salva automaticamente ao derrotar um chefe e ao descansar na estalagem. O salvamento fica só neste navegador.</p></div>`;
       return `<div class="panel menu"><div class="tabs">${tabs.map(([k, n]) => `<button class="${k === tab ? 'on' : ''}" data-act="tab" data-v="${k}">${n}</button>`).join('')}<button class="x" data-act="close" aria-label="Fechar">×</button></div><div class="scrollbox">${body}</div></div>`;
     }, H, '', () => playerHeroParams());
   },
@@ -241,8 +244,9 @@ const UI = {
 
   help(back) {
     this.open(() => `<div class="panel"><h2>Controles</h2><div class="scrollbox"><table class="keys">
-      ${[['W A S D', 'Mover (relativo à câmera)'], ['Mouse (clique na tela para prender)', 'Girar a câmera em 3ª pessoa'], ['← → / roda do mouse', 'Girar câmera / aproximar e afastar'], ['J / clique esquerdo', 'Golpe livre (fraco)'], ['1 a 9 (segurar)', 'Golpes de espada: pré-movimento, execução assistida, pós-movimento'], ['K / clique direito', 'Aparar. No momento exato, é um Aparo Perfeito: anula o golpe e atordoa'], ['Espaço', 'Rolar (invulnerável por um instante)'], ['Q', 'Switch: Bóris assume o chefe, cancela seu pós-movimento e zera a adaptação do chefe'], ['T', 'Travar a mira no inimigo mais próximo'], ['G', 'Arremessar faca (requer Arremesso de Lâmina)'], ['Z / X / C', 'Poção / Cristal de Cura / Cristal de Teleporte'], ['E', 'Interagir, falar, abrir baú, coletar'], ['F', 'Modo foto: câmera de frente para o personagem, sem HUD'], ['Tab / I', 'Menu: status, aparência, skills, itens, missões'], ['Esc', 'Fechar janelas']].map(([k, v]) => `<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('')}
+      ${(() => { const K = (a) => Input.keyLabel(a); return Touch.want() ? [['Joystick (esquerda)', 'Mover'], ['Arrastar no lado direito', 'Girar câmera; para cima ou para baixo: zoom'], ['Toque rápido à direita / espada', 'Golpe livre'], ['Botões coloridos (segurar)', 'Golpes de espada: pré-movimento, execução assistida, pós-movimento'], ['Escudo', 'Aparar. No momento exato, é um Aparo Perfeito'], ['Seta circular', 'Rolar'], ['Alvo', 'Travar mira'], ['Mão', 'Interagir (aparece perto de NPCs, baús e portais)'], ['Switch', 'Na luta de chefe, Bóris assume'], ['Poção / Cristal / Telep. / Faca', 'Itens rápidos'], ['☰ / câmera', 'Menu / modo foto']] : [[`${K('up')} ${K('left')} ${K('down')} ${K('right')}`, 'Mover (relativo à câmera)'], ['Mouse (clique na tela para prender)', 'Girar a câmera em 3ª pessoa'], [`${K('camL')} ${K('camR')} / roda do mouse`, 'Girar câmera / aproximar e afastar'], [`${K('attack')} / clique esquerdo`, 'Golpe livre (fraco)'], [`${K('art1')} a ${K('art9')} (segurar)`, 'Golpes de espada: pré-movimento, execução assistida, pós-movimento'], [`${K('parry')} / clique direito`, 'Aparar. No momento exato, é um Aparo Perfeito: anula o golpe e atordoa'], [K('roll'), 'Rolar (invulnerável por um instante)'], [K('switch'), 'Switch: Bóris assume o chefe, cancela seu pós-movimento e zera a adaptação do chefe'], [K('lock'), 'Travar a mira no inimigo mais próximo'], [K('knife'), 'Arremessar faca (requer Arremesso de Lâmina)'], [`${K('potion')} / ${K('crystal')} / ${K('teleport')}`, 'Poção / Cristal de Cura / Cristal de Teleporte'], [K('interact'), 'Interagir, falar, abrir baú, coletar'], [K('photo'), 'Modo foto: câmera de frente para o personagem, sem HUD'], [`${K('menu')} / I`, 'Menu: status, aparência, skills, itens, missões'], ['Esc', 'Fechar janelas']]; })().map(([k, v]) => `<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('')}
       </table>
+      <p class="note">Teclas, câmera, celular e controle (gamepad) podem ser ajustados em Configurações.${Pad.connected ? ' Controle conectado: veja a aba Controle.' : ''}</p>
       <h3>Como ler o perigo</h3><p><span class="chip red"></span> Vermelho: golpe aparável, pode aparar ou rolar. <span class="chip purple"></span> Roxo: não aparável, saia da área. <span class="chip gold"></span> Dourado: Golpe Julgador, apare para quebrar a barreira.</p>
       <h3>Cursores</h3><p>Verde: jogador ou aliado. Amarelo: NPC. Vermelho: monstro. Laranja: criminoso (atacar um laranja não muda sua cor).</p>
       </div><div class="btns"><button class="primary" data-act="close">Entendi</button></div></div>`, { close: () => { if (back) back(); else this.close(); } });
@@ -457,7 +461,7 @@ const UI = {
 function startWorld(isNew) {
   G.running = true; G.msgs = []; G.announce = []; G.results = []; G.lockHintT = performance.now();
   loadScene('town', P.floor || 1, null);
-  if (isNew) { P.flags.arrive1 = true; setTimeout(() => UI.dialog(FLOORS[1].arrive, () => { msg('Dica: abra o menu com Tab para ver skills e controles (H).', '#bfe8ff'); saveGame(true); }), 400); }
+  if (isNew) { P.flags.arrive1 = true; setTimeout(() => UI.dialog(FLOORS[1].arrive, () => { msg(Touch.want() ? 'Dica: o botão ☰ abre o menu. Arraste à direita para girar a câmera.' : `Dica: abra o menu com ${Input.keyLabel('menu')} e veja os controles com ${Input.keyLabel('help')}. Ajustes em Sistema → Configurações.`, '#bfe8ff'); saveGame(true); }), 400); }
   else msg(`Bem-vindo de volta, ${P.name}.`, '#bfe8ff');
 }
 
@@ -473,18 +477,20 @@ let lastT = 0;
 function frame(ts) {
   const dt = Math.min(0.05, (ts - lastT) / 1000 || 0); lastT = ts;
   G.t += dt; G.dt = dt;
+  Pad.poll(dt);
   if (UI.isOpen()) {
-    if (UI.el.classList.contains('dlgmode') && Input.hit('e', ' ', 'enter')) UI.dlgNext();
-    else if (Input.hit('escape') && UI.renderFn && !UI.el.classList.contains('full') && !UI.el.classList.contains('dlgmode')) UI.handlers.close();
-    else if (Input.hit('tab', 'i') && UI.el.querySelector('.menu')) UI.close();
+    if (UI.el.classList.contains('dlgmode') && (Input.act('interact') || Input.act('roll') || Input.hit('@back'))) UI.dlgNext();
+    else if (Input.hit('escape', '@back') && !UI.capturing && UI.renderFn && !UI.el.classList.contains('full') && !UI.el.classList.contains('dlgmode')) UI.handlers.close();
+    else if ((Input.hit(CFG.keys.menu, 'i', '@menu')) && UI.el.querySelector('.menu') && !UI.capturing) UI.close();
   } else if (G.running && S) {
-    if (Input.hit('tab', 'i', 'escape')) UI.menu();
-    else if (Input.hit('h')) UI.help();
-    else if (Input.hit('f')) { G.photo = !G.photo; if (G.photo) G.photoYaw = 0; }
+    if (Input.act('menu')) UI.menu();
+    else if (Input.act('help')) UI.help();
+    else if (Input.act('photo')) { G.photo = !G.photo; if (G.photo) G.photoYaw = 0; }
   }
+  Touch.update();
   if (G.callout) G.callout.t -= dt;
   if (G.hitstop > 0) G.hitstop -= dt;
-  else if (G.running && S && !G.paused) update(dt);
+  else if (G.running && S && !G.paused && !Touch.blocking) update(dt);
   if (G.running && S) render();
   else { G.ctx.clearRect(0, 0, G.vw, G.vh); G.ctx.fillStyle = '#0b0a1a'; G.ctx.fillRect(0, 0, G.vw, G.vh); }
   Input.endFrame();
@@ -495,7 +501,7 @@ window.addEventListener('DOMContentLoaded', () => {
   G.canvas = document.getElementById('game'); G.ctx = G.canvas.getContext('2d');
   R3.init(document.getElementById('world'));
   resize(); window.addEventListener('resize', resize);
-  Input.init(G.canvas); UI.init();
+  Input.init(G.canvas); UI.init(); Touch.init(); applyCfg();
   // salva ao fechar (exceto em luta de chefe)
   window.addEventListener('beforeunload', () => { if (P && S && S.kind !== 'arena' && G.running) saveGame(true); });
   UI.title();

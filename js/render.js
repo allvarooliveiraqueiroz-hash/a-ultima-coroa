@@ -46,7 +46,7 @@ function render() {
   if (it && pl.state === 'idle') {
     const label = it.type === 'npc' ? `Falar com ${it.o.name}` : it.type === 'gate' ? 'Portal de Teletransporte' : it.type === 'bossdoor' ? 'Sala do Chefe: Reunião de Estratégia' : it.type === 'node' ? (it.o.kind === 'ore' ? 'Minerar' : 'Colher ervas') : it.o.locked ? 'Baú trancado' : 'Abrir baú';
     const p = P2(it.o.x, it.o.y, it.type === 'npc' ? 2.7 : 1.6);
-    if (p) drawPrompt(g, p.x, p.y - 28, '[E] ' + label);
+    if (p) drawPrompt(g, p.x, p.y - 28, (hintKey('interact') ? `[${hintKey('interact')}] ` : '') + label);
   }
   // vinheta e tons
   const dark = S.kind === 'dungeon' || S.kind === 'arena';
@@ -56,9 +56,9 @@ function render() {
   if (P.hp / maxHp() < 0.25 && pl.state !== 'dead') { const a = 0.18 + Math.sin(G.t * 5) * 0.08; const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.7); gr.addColorStop(0, 'rgba(120,0,0,0)'); gr.addColorStop(1, `rgba(160,0,0,${a})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
   // mira central quando não há alvo travado
   if (!pl.lock && document.pointerLockElement === G.canvas) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.5; g.beginPath(); g.arc(W / 2, H * 0.47, 4, 0, Math.PI * 2); g.stroke(); }
-  drawCallout(g, W, H);
-  drawHUD(g, W, H);
-  if (!document.pointerLockElement && !UI.isOpen() && G.running && performance.now() - (G.lockHintT || 0) < 9000) { g.font = `600 13px ${FONT_B}`; g.textAlign = 'center'; g.fillStyle = 'rgba(232,246,255,.85)'; g.fillText('Clique na tela para controlar a câmera com o mouse (Esc solta o mouse)', W / 2, H - 132); }
+  const hs = clamp(Math.min(W / 1100, H / 640), 0.6, 1); G.hudS = hs;
+  g.save(); g.scale(hs, hs); drawCallout(g, W / hs, H / hs); drawHUD(g, W / hs, H / hs); g.restore();
+  if (CFG.hints && !Touch.active && !Pad.connected && !document.pointerLockElement && !UI.isOpen() && G.running && performance.now() - (G.lockHintT || 0) < 9000) { g.font = `600 13px ${FONT_B}`; g.textAlign = 'center'; g.fillStyle = 'rgba(232,246,255,.85)'; g.fillText('Clique na tela para controlar a câmera com o mouse (Esc solta o mouse)', W / 2, H - 132); }
   if (G.fade > 0) { g.fillStyle = `rgba(4,6,12,${G.fade})`; g.fillRect(0, 0, W, H); }
 }
 
@@ -134,35 +134,36 @@ function drawHUD(g, W, H) {
   const n = Math.max(arts.length, 1), bw = 64, gap = 8, total = n * bw + (n - 1) * gap;
   let x0 = W / 2 - total / 2; const y0 = H - 84;
   if (!arts.length) { glass(g, W / 2 - 200, y0 + 10, 400, 40, 8); g.fillStyle = '#ffb0a0'; g.font = `600 12px ${FONT_B}`; g.textAlign = 'center'; g.fillText('Sem golpes: coloque a skill da arma equipada num slot [Tab → Skills]', W / 2, y0 + 35); }
-  arts.forEach((a, i) => {
+  if (!Touch.active) arts.forEach((a, i) => {
     const x = x0 + i * (bw + gap), cd = pl.cds[a.id] || 0, maxcd = a.cd * derived().cdMult;
     glass(g, x, y0, bw, 64, 8);
     g.save(); g.shadowColor = a.color; g.shadowBlur = cd > 0 ? 0 : 12; g.fillStyle = cd > 0 ? shade(a.color, -90) : a.color; roundRect(g, x + 8, y0 + 8, bw - 16, 30, 6); g.fill(); g.restore();
     if (cd > 0) { g.fillStyle = 'rgba(0,0,0,.55)'; roundRect(g, x + 8, y0 + 8, (bw - 16) * (cd / maxcd), 30, 6); g.fill(); g.fillStyle = '#fff'; g.font = `700 13px ${FONT_B}`; g.textAlign = 'center'; g.fillText(cd.toFixed(1), x + bw / 2, y0 + 28); }
-    else { g.fillStyle = 'rgba(0,0,0,.65)'; g.font = `800 15px ${FONT_B}`; g.textAlign = 'center'; g.fillText(ART_KEYS[i], x + bw / 2, y0 + 29); }
+    else { g.fillStyle = 'rgba(0,0,0,.65)'; g.font = `800 15px ${FONT_B}`; g.textAlign = 'center'; g.fillText(hintKey('art' + (i + 1)) || (i + 1), x + bw / 2, y0 + 29); }
+    if (Pad.connected && Pad.sel === i) { g.strokeStyle = '#ffd98a'; g.lineWidth = 2; roundRect(g, x - 2, y0 - 2, bw + 4, 68, 9); g.stroke(); }
     g.fillStyle = '#dfefff'; g.font = `600 9.5px ${FONT_B}`; g.textAlign = 'center';
     const words = a.name.split(' '); const l1 = words.slice(0, Math.ceil(words.length / 2)).join(' '), l2 = words.slice(Math.ceil(words.length / 2)).join(' ');
     g.fillText(l1, x + bw / 2, y0 + 49); if (l2) g.fillText(l2, x + bw / 2, y0 + 59);
   });
   // itens rápidos (inferior esquerdo)
-  const quick = [['Z', 'pocao', 'Poção'], ['X', 'cristal', 'Cristal'], ['C', 'teleporte', 'Teleporte'], ['G', 'faca', 'Facas']];
-  quick.forEach(([k, id, nm], i) => {
+  const quick = [[hintKey('potion'), 'pocao', 'Poção'], [hintKey('crystal'), 'cristal', 'Cristal'], [hintKey('teleport'), 'teleporte', 'Teleporte'], [hintKey('knife'), 'faca', 'Facas']];
+  if (!Touch.active) quick.forEach(([k, id, nm], i) => {
     const x = 14 + i * 64, y = H - 64; glass(g, x, y, 58, 50, 8);
     g.fillStyle = '#ffe9a0'; g.font = `800 12px ${FONT_B}`; g.textAlign = 'left'; g.fillText(k, x + 7, y + 16);
     g.fillStyle = '#fff'; g.textAlign = 'right'; g.fillText('×' + (P.items[id] || 0), x + 52, y + 16);
     g.fillStyle = '#bcd'; g.font = `600 10px ${FONT_B}`; g.textAlign = 'center'; g.fillText(nm, x + 29, y + 38);
   });
   // Switch
-  if (S.kind === 'arena' && S.boss && !S.boss.dead) {
+  if (S.kind === 'arena' && S.boss && !S.boss.dead && !Touch.active) {
     const x = W - 214, y = H - 64; glass(g, x, y, 200, 50, 8);
     const ready = pl.switchCd <= 0 && S.allies.some((a) => a.role === 'tank' && !a.down);
-    g.fillStyle = ready ? '#7ff' : '#789'; g.font = `800 14px ${FONT_B}`; g.textAlign = 'center'; g.fillText(ready ? '[Q] SWITCH' : pl.switchCd > 0 ? `Switch ${pl.switchCd.toFixed(1)}s` : 'Switch indisponível', x + 100, y + 22);
+    g.fillStyle = ready ? '#7ff' : '#789'; g.font = `800 14px ${FONT_B}`; g.textAlign = 'center'; g.fillText(ready ? `[${hintKey('switch')}] SWITCH` : pl.switchCd > 0 ? `Switch ${pl.switchCd.toFixed(1)}s` : 'Switch indisponível', x + 100, y + 22);
     g.fillStyle = '#9ab'; g.font = `500 10px ${FONT_B}`; g.fillText('Bóris assume e cancela seu pós-movimento', x + 100, y + 39);
   }
   drawMinimap(g, W, H);
   // mensagens (lado esquerdo, acima dos itens)
   g.textAlign = 'left'; g.font = `600 12.5px ${FONT_B}`;
-  G.msgs.forEach((m, i) => { const y = H - 92 - (G.msgs.length - 1 - i) * 20; g.globalAlpha = clamp(m.t, 0, 1); g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText(m.text, 18, y); g.fillStyle = m.color; g.fillText(m.text, 18, y); });
+  G.msgs.forEach((m, i) => { const y = (Touch.active ? H * 0.58 : H - 92) - (G.msgs.length - 1 - i) * 20; g.globalAlpha = clamp(m.t, 0, 1); g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText(m.text, 18, y); g.fillStyle = m.color; g.fillText(m.text, 18, y); });
   g.globalAlpha = 1;
   // anúncios do Arbítrio
   G.announce.slice(-2).forEach((a, i) => {
@@ -191,7 +192,7 @@ function drawHUD(g, W, H) {
   if (S.duel && !S.duel.active) { g.font = `700 64px ${FONT_T}`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 6; const t = Math.ceil(S.duel.count); g.strokeText(t, W / 2, H / 2 - 60); g.fillText(t, W / 2, H / 2 - 60); }
   if (pl.state === 'dead') { g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(0, 0, W, H); g.font = `700 34px ${FONT_T}`; g.textAlign = 'center'; g.fillStyle = '#ff8a8a'; g.fillText(P.hardcore ? 'Você caiu.' : 'Seu avatar se despedaçou', W / 2, H / 2); }
   // dica de controles
-  g.fillStyle = 'rgba(220,235,255,.55)'; g.font = `500 11px ${FONT_B}`; g.textAlign = 'right'; g.fillText('Tab: menu · H: controles', W - 16, H - 74 - (S.kind === 'arena' && S.boss && !S.boss.dead ? 0 : -54));
+  g.fillStyle = 'rgba(220,235,255,.55)'; g.font = `500 11px ${FONT_B}`; g.textAlign = 'right'; if (CFG.hints && !Touch.active) g.fillText(Pad.connected ? 'Start: menu · ↓: controles' : `${Input.keyLabel('menu')}: menu · ${Input.keyLabel('help')}: controles`, W - 16, H - 74 - (S.kind === 'arena' && S.boss && !S.boss.dead ? 0 : -54));
 }
 function drawBossBars(g, W) {
   const b = S.boss, w = Math.min(560, W - 380), x = W / 2 - w / 2, y = 18;

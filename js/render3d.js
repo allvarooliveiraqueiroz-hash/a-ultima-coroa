@@ -196,6 +196,16 @@ const R3 = {
     this.tmpV = new THREE.Vector3(); this.tmpC = new THREE.Color();
     this.ok = true;
   },
+  applyQuality() {
+    const q = CFG.quality, r = this.renderer; if (!r) return;
+    r.setPixelRatio(q === 'baixa' ? Math.min(1, window.devicePixelRatio || 1) * 0.8 : q === 'media' ? Math.min(1.25, window.devicePixelRatio || 1) : Math.min(1.75, window.devicePixelRatio || 1));
+    const sh = q !== 'baixa';
+    if (r.shadowMap.enabled !== sh || this.sun.castShadow !== sh) { r.shadowMap.enabled = sh; this.sun.castShadow = sh; this.scene.traverse((o) => { if (o.material) { for (const m of [].concat(o.material)) m.needsUpdate = true; } }); }
+    r.shadowMap.type = q === 'alta' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    const ms = q === 'alta' ? 2048 : 1024;
+    if (this.sun.shadow.mapSize.x !== ms) { this.sun.shadow.mapSize.set(ms, ms); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } }
+    if (G.vw) this.resize(G.vw, G.vh);
+  },
   resize(w, h) { if (!this.ok) return; this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); },
 
   // ---------- construção do cenário estático ----------
@@ -509,17 +519,18 @@ const R3 = {
     if (G.camYaw == null) G.camYaw = -Math.PI / 2;
     if (G.camDist == null) G.camDist = 6;
     const locked = document.pointerLockElement === G.canvas;
-    if (!G.paused) {
-      if (Input.down['arrowleft']) G.camYaw -= 2.4 * dt;
-      if (Input.down['arrowright']) G.camYaw += 2.4 * dt;
-      if (locked) G.camYaw += Input.mouse.dx * 0.0032;
-      else if (performance.now() - Input.mouse.moved < 4000) { const nx = Input.mouse.x / G.vw * 2 - 1; if (Math.abs(nx) > 0.78) G.camYaw += Math.sign(nx) * (Math.abs(nx) - 0.78) * 9 * dt; }
-      if (pl.lock && !pl.lock.dead) G.camYaw += angDiff(G.camYaw, angTo(pl, pl.lock)) * Math.min(1, dt * 5);
+    const inv = CFG.invertX ? -1 : 1, mdx = locked ? Input.mouse.dx * 0.0032 * CFG.sens * inv : 0, ldx = Input.lookDX;
+    Input.mouse.dx = 0; Input.lookDX = 0;
+    if (!G.paused && !G.photo) {
+      if (Input.actDown('camL')) G.camYaw -= 2.4 * dt;
+      if (Input.actDown('camR')) G.camYaw += 2.4 * dt;
+      G.camYaw += mdx + ldx;
+      if (!locked && CFG.edgePan && !Touch.active && performance.now() - Input.mouse.moved < 4000) { const nx = Input.mouse.x / G.vw * 2 - 1; if (Math.abs(nx) > 0.78) G.camYaw += Math.sign(nx) * (Math.abs(nx) - 0.78) * 9 * dt; }
+      if (CFG.autoLock && pl.lock && !pl.lock.dead) G.camYaw += angDiff(G.camYaw, angTo(pl, pl.lock)) * Math.min(1, dt * 5);
     }
-    Input.mouse.dx = 0;
     if (G.photo && (pl.state !== 'idle' || S.enemies.some((e) => e.aware && !e.dead && dist(e, pl) < 220))) G.photo = false;
     if (G.photo) {
-      G.photoYaw += (Input.down['arrowleft'] ? -1.5 : Input.down['arrowright'] ? 1.5 : 0) * dt + Input.mouse.dx * 0.004; Input.mouse.dx = 0;
+      G.photoYaw += (Input.actDown('camL') ? -1.5 : Input.actDown('camR') ? 1.5 : 0) * dt + mdx * 1.2 + ldx;
       const a = (pl.facing || 0) + G.photoYaw, px2 = pl.x * U, pz2 = pl.y * U, dd = clamp(G.camDist * 0.42, 1.6, 4);
       const want2 = this.tmpV.set(px2 + Math.cos(a) * dd, 1.45, pz2 + Math.sin(a) * dd);
       this.camera.position.lerp(want2, 1 - Math.exp(-dt * 6));

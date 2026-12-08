@@ -45,12 +45,12 @@ const Input = {
     window.addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); this.down[k] = false; this.released[k] = true; });
     window.addEventListener('blur', () => { this.down = {}; });
     canvas.addEventListener('mousemove', (e) => { const r = canvas.getBoundingClientRect(); this.mouse.x = e.clientX - r.left; this.mouse.y = e.clientY - r.top; this.mouse.moved = performance.now(); if (document.pointerLockElement === canvas) this.mouse.dx += e.movementX || 0; });
-    canvas.addEventListener('wheel', (e) => { e.preventDefault(); G.camDist = clamp((G.camDist || 5.6) + Math.sign(e.deltaY) * 0.6, 3, 10); }, { passive: false });
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); G.camDist = clamp((G.camDist || 6) + Math.sign(e.deltaY) * 0.6, 3, 10); }, { passive: false });
     canvas.addEventListener('mousedown', (e) => {
       if (e.button === 0) { this.pressed['mouse0'] = true; this.down['mouse0'] = true; }
       if (e.button === 2) { this.pressed['mouse2'] = true; this.down['mouse2'] = true; }
       Audio2.unlock();
-      if (document.pointerLockElement !== canvas && G.running && canvas.requestPointerLock) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (err) { /* sem trava de mouse */ } }
+      if (document.pointerLockElement !== canvas && G.running && !Touch.active && canvas.requestPointerLock) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (err) { /* sem trava de mouse */ } }
     });
     window.addEventListener('mouseup', (e) => { if (e.button === 0) this.down['mouse0'] = false; if (e.button === 2) this.down['mouse2'] = false; });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
