@@ -38,3 +38,9 @@
 - HUD com retrato do herói em moldura dourada e nível.
 - Perseguição (cidade sua): alcance o espião antes que ele fuja pela estrada e derrote-o. Capangas tentam segurar você.
 - Fuga (cidade inimiga): roube os segredos e corra até o portal rubro antes que a horda te cerque. Barra de tempo e seta guia.
+
+## v8 — Personagens do zero + mapa ilustrado
+- Todos os personagens refeitos do zero em um gerador HD novo (`src/02-gfxhd.js`): heróis estilo ninja anime (cabelo espetado, olhos vermelhos, cachecol vermelho, armadura por classe), heróis clássicos (elmo, capuz, chapéu de mago), soldados, reis e NPCs convertidos.
+- Armas redesenhadas: katana, espada, adaga, arco, cajado, martelo, lança, machado, clava, tocha.
+- Mapa do continente refeito como mapa ilustrado (`src/09-mapart.js`): mar em degradê com ondas, costa contornada, montanhas e florestas em ícones 16-bit, estradas pontilhadas, castelos com bandeira da casa, nomes de reinos, névoa em pergaminho, rosa dos ventos e moldura dourada.
+- Testado: campanhas completas (assassino casa 3, paladino casa 5) vencidas sem erros.

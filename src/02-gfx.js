@@ -194,7 +194,7 @@ let lookN = 0; const lookIds = new WeakMap();
 function lookKey(L) { let k = lookIds.get(L); if (!k) { k = 'L' + (lookN++); lookIds.set(L, k); } return k; }
 function sprite(L, dir, pose, fr, flash) {
   const k = lookKey(L) + dir + pose + fr; let o = SPR.get(k);
-  if (!o) { o = { n: L.sp && L.sp !== 'h' ? genBeast(L.sp, pose, fr, L.tint) : L.hero ? genHero16(L, dir, pose, fr) : genHuman(L, dir, pose, fr, L.s || 1) }; rimShade(o.n); SPR.set(k, o); }
+  if (!o) { o = { n: L.sp && L.sp !== 'h' ? genBeast(L.sp, pose, fr, L.tint) : L.hero ? genHeroHD(L, dir, pose, fr) : genHeroHD(humanToHD(L), dir, pose, fr) }; rimShade(o.n); SPR.set(k, o); }
   if (flash) { if (!o.w) o.w = whiteOf(o.n); return o.w; }
   return o.n;
 }
