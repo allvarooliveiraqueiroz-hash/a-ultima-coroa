@@ -415,7 +415,9 @@ input { font: inherit; }
 /* ---------- RESPONSIVO ---------- */
 @media (max-width: 760px) and (orientation: portrait) {
   .title-wrap { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; padding: 10px 12px 14px; align-items: stretch; gap: 4px; }
-  .title-hero { height: auto; min-height: 0; order: 0; }
+  .title-hero { height: auto; min-height: 0; order: 0; overflow: hidden; }
+  .title-hero .stagechar { position: absolute; inset: 0; width: auto !important; height: 100% !important; left: 50%; transform: translateX(-50%); }
+  .title-wrap { min-height: 0; overflow: hidden; }
   .title-side { max-height: none; gap: 8px; }
   .logo .h1 { font-size: 40px; }
   .crown-ico { width: 48px; height: 30px; }
@@ -480,3 +482,7 @@ input { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* criação: botão sempre visível; aviso de que não há login */
+.create-form .go-bar { position: sticky; bottom: -20px; margin: 4px -4px -20px; padding: 10px 4px 14px; background: linear-gradient(to bottom, rgba(14,8,32,0), rgba(14,8,32,.92) 35%); z-index: 3; }
+.nologin { font-size: 13px; line-height: 1.35; color: #cbbfe8; text-align: center; opacity: .9; }

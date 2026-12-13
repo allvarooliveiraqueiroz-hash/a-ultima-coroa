@@ -160,6 +160,7 @@
             <div class="h3" style="color:var(--gold)">Seus magos</div>
             <div class="slots">${DB.chars.length ? DB.chars.map(c => slotHTML(c)).join('') : `<div class="empty-slots">Nenhum mago ainda. Crie o seu e comece a jornada!</div>`}</div>
             <button class="btn big wide" id="newc">✦ Novo mago</button>
+            <div class="nologin">Não precisa de conta nem login: é só criar o seu mago e jogar. O progresso é salvo automaticamente neste aparelho.</div>
           </div>
         </div>
       </div>`);
@@ -195,13 +196,13 @@
   const HAIRS = [['espetado', 'Espetado'], ['curto', 'Curto'], ['longo', 'Longo'], ['rabo', 'Rabo de cavalo'], ['tranca', 'Trança'], ['coque', 'Coque']];
   const NAMES = ['Aren', 'Lyra', 'Theo', 'Nara', 'Rhyan', 'Selwyn', 'Iris', 'Kian', 'Maya', 'Ezra', 'Ayla', 'Dante', 'Zoe', 'Caio', 'Lia'];
   function createScreen() {
-    const o = { name: '', element: 'fogo', hair: 'espetado', hairColor: ART.HAIR_COLORS[0], skin: ART.SKINS[1], eyeColor: ART.EYE_COLORS[0], lashes: false };
+    const o = { name: NAMES[(Math.random() * NAMES.length) | 0], element: 'fogo', hair: 'espetado', hairColor: ART.HAIR_COLORS[0], skin: ART.SKINS[1], eyeColor: ART.EYE_COLORS[0], lashes: false };
     const root = show(`${bgHTML('templo')}
       <div class="create">
         <div class="create-prev"><div class="stagechar" id="cprev"></div></div>
         <div class="create-form">
           <div class="h2">Criar mago</div>
-          <div class="field"><label for="nm">Nome</label><div style="display:flex;gap:8px"><input class="txt" id="nm" maxlength="14" placeholder="Nome do seu mago" autocomplete="off"><button class="btn small purple" id="rnd" aria-label="Nome aleatório">🎲</button></div></div>
+          <div class="field"><label for="nm">Nome</label><div style="display:flex;gap:8px"><input class="txt" id="nm" maxlength="14" placeholder="Nome do seu mago" autocomplete="off" value="${esc(o.name)}"><button class="btn small purple" id="rnd" aria-label="Nome aleatório">🎲</button></div></div>
           <div class="field"><span class="lbl">Sua magia</span><div class="el-grid" id="els">${Object.keys(ELEMENTS).map(k => `<button class="el-btn" data-el="${k}" style="--c:${ELEMENTS[k].color};color:${ELEMENTS[k].color}">${ART.icon(k, 30)}<span style="color:var(--ink)">${ELEMENTS[k].name}</span></button>`).join('')}</div></div>
           <div class="el-desc" id="eld"></div>
           <div class="field"><span class="lbl">Cabelo</span><div class="chips" id="hairs">${HAIRS.map(([k, n]) => `<button class="chip" data-v="${k}">${n}</button>`).join('')}</div></div>
@@ -209,7 +210,7 @@
           <div class="field"><span class="lbl">Pele</span><div class="chips" id="sks">${ART.SKINS.map(c => `<button class="sw" data-v="${c}" style="background:${c}" aria-label="Tom ${c}"></button>`).join('')}</div></div>
           <div class="field"><span class="lbl">Olhos</span><div class="chips" id="eys">${ART.EYE_COLORS.map(c => `<button class="sw" data-v="${c}" style="background:radial-gradient(circle at 40% 35%,#fff 0 12%,${c} 30%)" aria-label="Olhos ${c}"></button>`).join('')}</div></div>
           <div class="field"><span class="lbl">Cílios</span><div class="chips" id="lsh"><button class="chip" data-v="0">Normais</button><button class="chip" data-v="1">Longos</button></div></div>
-          <button class="btn big wide" id="go">Começar a jornada ✦</button>
+          <div class="go-bar"><button class="btn big wide" id="go">Começar a jornada ✦</button></div>
         </div>
       </div>`);
     root.appendChild(backBtn(titleScreen));
@@ -233,8 +234,8 @@
     $$('#lsh .chip').forEach(b => b.onclick = () => { o.lashes = b.dataset.v === '1'; upd(); });
     $('#rnd').onclick = () => { $('#nm').value = NAMES[(Math.random() * NAMES.length) | 0]; };
     $('#go').onclick = () => {
-      const name = $('#nm').value.trim();
-      if (!name) { toast('Escolha um nome para o seu mago!'); $('#nm').focus(); return; }
+      let name = $('#nm').value.trim();
+      if (!name) { name = NAMES[(Math.random() * NAMES.length) | 0]; $('#nm').value = name; }
       o.name = name;
       P = newChar(o);
       DB.chars.push(P); DB.last = P.id; save();
