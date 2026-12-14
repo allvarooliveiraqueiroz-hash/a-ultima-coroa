@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A Última Coroa</title>
+<meta name="claude:search" content="A Última Coroa é um jogo de estratégia roguelite em um tabuleiro 8x8: você é o último rei e se move como as peças de xadrez das cartas que tira, encadeando capturas para limpar dez andares de usurpadores. Tem um Reino do Dia igual para todos, sequência de dias e resultado para compartilhar. Visual de tabuleiro de pergaminho sobre vinho escuro, peças em fichas douradas e de obsidiana.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Alegreya+Sans:wght@400;700;800&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--wine:#3b0b16;--deep:#1c050b;--gold:#f2c14e;--gold2:#c8922a;--ivory:#f3e9d2;--mute:#c9b79a;--red:#e2453c;--card:#2a0b13;--line:rgba(242,193,78,.28)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse 120% 70% at 50% 0%,#6a1627 0%,#360a14 45%,#16040a 100%) fixed var(--deep);color:var(--ivory);font:16px/1.5 'Alegreya Sans',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#app{max-width:1120px;margin:0 auto;padding:12px 16px 28px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font:900 22px/1.05 Cinzel,serif;color:var(--gold);margin:0;letter-spacing:.02em;flex:1 1 auto;white-space:nowrap}
+.stat{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-weight:700}
+.stat span{white-space:nowrap}
+.hearts{font-family:'Noto Sans Symbols 2',serif;font-size:20px;letter-spacing:2px;color:var(--red)}
+.hearts i{font-style:normal;color:rgba(243,233,210,.22)}
+.pts{color:var(--gold);font-size:18px}
+.icon{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);font-size:18px}
+#decree{font-size:15px;color:var(--mute)}
+#decree b{color:var(--gold)}
+#stage{position:relative;width:100%;max-width:620px;margin:0 auto;border-radius:10px;padding:10px;background:linear-gradient(145deg,#f2c14e,#8a5a14 40%,#e7b648 60%,#6e4410);box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 0 0 2px rgba(255,240,200,.4)}
+#cv{display:block;width:100%;aspect-ratio:1;border-radius:4px;touch-action:manipulation;cursor:pointer}
+#flash{position:absolute;inset:0;border-radius:10px;pointer-events:none;background:radial-gradient(circle,transparent 40%,rgba(226,40,40,.7));opacity:0}
+#flash.on{animation:fl .5s ease-out}
+@keyframes fl{0%{opacity:1}100%{opacity:0}}
+#banner{position:absolute;left:0;right:0;top:40%;text-align:center;pointer-events:none;opacity:0}
+#banner b{display:block;font:900 clamp(30px,7vw,50px)/1.05 Cinzel,serif;color:var(--gold);text-shadow:0 3px 0 #4a1008,0 0 30px rgba(0,0,0,.8)}
+#banner small{display:block;font-size:17px;font-weight:800;color:var(--ivory);text-shadow:0 2px 8px #000}
+#banner.on{animation:bn 1.3s ease-out}
+@keyframes bn{0%{opacity:0;transform:scale(.7)}15%{opacity:1;transform:scale(1.06)}25%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.side{display:grid;gap:12px;align-content:start}
+#msg{min-height:48px;padding:10px 14px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid var(--line);font-size:16px}
+#msg b{color:var(--gold)}
+#hand{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px}
+.card{position:relative;display:grid;justify-items:center;gap:2px;padding:10px 6px 8px;border-radius:12px;border:1px solid rgba(242,193,78,.35);background:linear-gradient(180deg,#3d1019,#22070d);box-shadow:0 4px 0 #12030a;transition:transform .12s,border-color .12s,box-shadow .12s;min-height:118px}
+.card:hover:not(:disabled){transform:translateY(-3px)}
+.card.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 8px 20px rgba(242,193,78,.3);transform:translateY(-5px)}
+.card:disabled{opacity:.45;cursor:default}
+.card .g{font:30px/1 'Noto Sans Symbols 2',serif;color:var(--ivory)}
+.card b{font:700 13px/1.1 Cinzel,serif;color:var(--gold)}
+.card small{display:none;font-size:13px;line-height:1.25;color:var(--mute);text-align:center}
+.card .k{position:absolute;top:4px;left:7px;font-size:13px;color:rgba(243,233,210,.45)}
+.card.r1{background:linear-gradient(180deg,#33174a,#1b0a26)}
+.card.r2{background:linear-gradient(180deg,#5a3a0c,#2a1704)}
+.card.king{background:linear-gradient(180deg,#4a3410,#241805);border-style:dashed}
+.card svg{display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--gold);background:rgba(242,193,78,.12);color:var(--gold);font-weight:800}
+.btn.main{background:linear-gradient(180deg,#f7d06a,#c8922a);color:#2a0810;border-color:#ffe9a8;box-shadow:0 4px 0 #6e4410}
+.btn:disabled{opacity:.4;cursor:default}
+#info{font-size:14px;color:var(--mute)}
+#relics{display:flex;gap:6px;flex-wrap:wrap}
+.relic{min-height:36px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.3);font-size:14px;display:inline-flex;gap:6px;align-items:center}
+.relic i{font:normal 16px 'Noto Sans Symbols 2',serif;color:var(--gold)}
+#modal{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(16,3,7,.82);backdrop-filter:blur(4px);z-index:10;overflow:auto}
+#modal[hidden]{display:none}
+.box{width:min(620px,100%);background:linear-gradient(180deg,#4a0f1c,#22060d);border:1px solid var(--gold2);border-radius:18px;padding:24px 22px;box-shadow:0 30px 80px #000;text-align:center}
+.box h2{font:900 clamp(32px,8vw,48px)/1.05 Cinzel,serif;color:var(--gold);margin:4px 0 10px}
+.box h3{font:700 22px/1.1 Cinzel,serif;color:var(--gold);margin:0 0 10px}
+.box p{margin:0 auto 14px;max-width:52ch;color:var(--ivory)}
+.box .lede{font-size:17px}
+.box .dec{padding:10px 14px;border-radius:12px;background:rgba(0,0,0,.3);border:1px solid var(--line);margin-bottom:16px;font-size:15px}
+.box .dec b{color:var(--gold)}
+.stack{display:grid;gap:10px;max-width:380px;margin:0 auto}
+.btn.big{min-height:56px;font-size:18px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.kpis div{padding:10px 4px;border-radius:12px;background:rgba(0,0,0,.28)}
+.kpis b{display:block;font:900 26px/1.1 Cinzel,serif;color:var(--gold)}
+.kpis span{font-size:13px;color:var(--mute)}
+.grid{display:flex;gap:5px;justify-content:center;margin:8px 0 16px;flex-wrap:wrap}
+.grid span{width:22px;height:22px;border-radius:5px;background:#3a2a30}
+.grid .p{background:var(--gold)}.grid .d{background:#e08a2c}.grid .x{background:var(--red)}.grid .w{background:#fff3c4;box-shadow:0 0 12px var(--gold)}
+.help{text-align:left;display:grid;gap:10px;margin:0 0 18px;padding:0;list-style:none}
+.help li{padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.25)}
+.help b{color:var(--gold)}
+.offers{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.offer{display:grid;gap:6px;justify-items:center;padding:16px 10px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.3);min-height:150px}
+.offer:hover,.offer:focus-visible{border-color:var(--gold);background:rgba(242,193,78,.1)}
+.offer .g{font:36px/1 'Noto Sans Symbols 2',serif;color:var(--gold)}
+.offer b{font:700 16px/1.1 Cinzel,serif;color:var(--gold)}
+.offer small{font-size:14px;color:var(--mute);line-height:1.3}
+.offer em{font-style:normal;font-size:13px;color:var(--ivory);opacity:.7}
+.link{background:none;border:0;color:var(--mute);text-decoration:underline;min-height:44px}
+.crown{width:150px;height:auto;margin:0 auto;display:block;filter:drop-shadow(0 10px 24px rgba(242,193,78,.35))}
+.small{font-size:14px;color:var(--mute)}
+@media(min-width:980px){
+ #app{grid-template-columns:minmax(0,620px) minmax(0,1fr);align-items:start;column-gap:28px}
+ header{grid-column:1/-1}
+ #decree{grid-column:1/-1}
+ #hand{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .card{grid-template-columns:auto 1fr;justify-items:start;align-items:center;column-gap:12px;text-align:left;min-height:84px;padding:10px 12px}
+ .card .g{grid-row:1/4;font-size:34px}
+ .card svg{grid-column:2;display:none}
+ .card small{display:block;text-align:left}
+ .card .k{left:auto;right:9px}
+ header h1{font-size:28px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <h1>A Última Coroa</h1>
+  <div class="stat"><span class="hearts" id="hp"></span><span id="fl"></span><span class="pts" id="sc"></span></div>
+  <button class="icon" id="mute" title="Som" aria-label="Ligar ou desligar o som">♪</button>
+  <button class="icon" id="menuB" title="Menu" aria-label="Menu">☰</button>
+ </header>
+ <div id="decree"></div>
+ <div id="stage"><canvas id="cv" aria-label="Tabuleiro"></canvas><div id="flash"></div><div id="banner"></div></div>
+ <div class="side">
+  <div id="msg">Escolha uma carta.</div>
+  <div id="hand"></div>
+  <div class="row"><button class="btn" id="endB">Encerrar turno</button><button class="btn" id="dangB">Ameaças: ligadas</button><span id="info"></span></div>
+  <div id="relics"></div>
+ </div>
+</div>
+<div id="modal"><div class="box" id="mbox"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const N=8;
+const DIR8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+const ORTH=DIR8.slice(0,4),DIAG=DIR8.slice(4);
+const KN=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+const TWO=[[2,0],[-2,0],[0,2],[0,-2],[2,2],[2,-2],[-2,2],[-2,-2]];
+const VS='︎';
+const inB=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
+const cheb=(a,b,c,d)=>Math.max(Math.abs(a-c),Math.abs(b-d));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- dados ---------- */
+const CARDS={
+ peao:{n:'Peão',g:'♟',r:0,k:'step',dirs:ORTH,range:1,d:'1 casa em linha reta.'},
+ torre:{n:'Torre',g:'♜',r:0,k:'slide',dirs:ORTH,range:8,d:'Em linha reta, quanto quiser.'},
+ bispo:{n:'Bispo',g:'♝',r:0,k:'slide',dirs:DIAG,range:8,d:'Na diagonal, quanto quiser.'},
+ cavalo:{n:'Cavalo',g:'♞',r:0,k:'jump',offs:KN,d:'Salta em L por cima de tudo.'},
+ salto:{n:'Salto',g:'⤊',r:1,k:'jump',offs:TWO,d:'Pula exatamente 2 casas, em qualquer direção.'},
+ investida:{n:'Investida',g:'⇶',r:1,k:'charge',dirs:ORTH,range:3,d:'Avança até 3 casas em reta e captura tudo no caminho.'},
+ brado:{n:'Brado',g:'✺',r:1,k:'self',d:'Atordoa inimigos a até 2 casas: eles não agem no próximo turno.'},
+ troca:{n:'Troca',g:'⇄',r:1,k:'swap',d:'Troca de lugar com um inimigo a até 3 casas e o atordoa. Não gasta a jogada.'},
+ rainha:{n:'Rainha',g:'♛',r:2,k:'slide',dirs:DIR8,range:8,d:'Qualquer direção, quanto quiser.'},
+ rei:{n:'Passo Real',g:'♚',r:0,k:'step',dirs:DIR8,range:1,king:true,d:'Sempre disponível. 1 casa em qualquer direção. Encerra o turno.'}
+};
+const FOES={
+ soldado:{n:'Soldado',g:'♟',hp:1,atk:{k:'offs',offs:DIAG},mv:ORTH,d:'Ataca as 4 diagonais vizinhas. Anda 1 casa reta.'},
+ cavaleiro:{n:'Cavaleiro',g:'♞',hp:1,atk:{k:'offs',offs:KN},mv:KN,d:'Ataca e anda em L, por cima de tudo.'},
+ lanceiro:{n:'Lanceiro',g:'♜',hp:1,atk:{k:'line',dirs:ORTH,range:3},mv:ORTH,d:'Ataca em linha reta até 3 casas. Anda 1 casa reta.'},
+ arqueiro:{n:'Arqueiro',g:'♝',hp:1,atk:{k:'line',dirs:DIAG,range:3},mv:DIR8,d:'Atira na diagonal até 3 casas. Anda 1 casa.'},
+ bruto:{n:'Brutamontes',g:'✠',hp:2,slow:true,atk:{k:'offs',offs:DIR8},mv:DIR8,d:'2 de vida. Ataca as 8 vizinhas. Lento: anda a cada 2 turnos.'},
+ carrasco:{n:'O Carrasco',g:'⚒',hp:3,boss:true,atk:{k:'offs',offs:[...DIR8,[2,0],[-2,0],[0,2],[0,-2]]},mv:DIR8,d:'Chefe, 3 de vida. Ataca as vizinhas e 2 casas em reta.'},
+ usurpador:{n:'O Usurpador',g:'♛',hp:5,boss:true,summon:3,atk:{k:'line',dirs:DIR8,range:2},mv:DIR8,d:'Chefe, 5 de vida. Ataca em todas as direções até 2 casas. Chama reforços a cada 3 turnos.'}
+};
+const RELICS={
+ coracao:{n:'Coração de Leão',g:'♥',d:'+1 de vida máxima e cura 1.'},
+ mao:{n:'Mão Ágil',g:'✥',d:'Compra 1 carta a mais por turno.'},
+ calice:{n:'Cálice Rubro',g:'☩',d:'Combo de 3 ou mais num turno cura 1.'},
+ elmo:{n:'Elmo de Ferro',g:'◈',d:'Bloqueia o primeiro golpe de cada andar.'},
+ ampulheta:{n:'Ampulheta',g:'⧗',d:'Os inimigos não agem no primeiro turno de cada andar.'},
+ cetro:{n:'Cetro',g:'⚚',d:'Você guarda 1 carta não usada para o próximo turno.'},
+ espinhos:{n:'Manto de Espinhos',g:'✶',d:'Quem te golpeia perde 1 de vida.'},
+ botas:{n:'Botas Aladas',g:'➶',d:'Passo Real anda até 2 casas.'},
+ tesouro:{n:'Tesouro Real',g:'✦',d:'+50% de pontos.'},
+ estandarte:{n:'Estandarte',g:'⚑',d:'A primeira carta de cada andar não gasta a jogada.'}
+};
+const DECREES=[
+ {id:'mao',n:'Mão Generosa',d:'Você compra 1 carta a mais por turno.'},
+ {id:'marcha',n:'Exército em Marcha',d:'Cada andar traz 1 inimigo a mais. Pontos ×1,25.'},
+ {id:'fragil',n:'Coroa Frágil',d:'Vida máxima 2. Pontos ×1,5.'},
+ {id:'cavalaria',n:'Cavalaria',d:'Você começa com 2 Cavalos a mais, e os cavaleiros dominam o campo.'},
+ {id:'fortaleza',n:'Fortaleza',d:'O tabuleiro tem muito mais pilares.'},
+ {id:'sangue',n:'Sangue Quente',d:'Capturas em combo valem o dobro.'},
+ {id:'heranca',n:'Herança',d:'Você começa com uma relíquia.'}
+];
+
+/* ---------- aleatoriedade com semente ---------- */
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+const pick=(R,a)=>a[Math.floor(R()*a.length)];
+function shuffle(R,a){for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function wpick(R,list){const t=list.reduce((s,x)=>s+x[1],0);let r=R()*t;for(const[v,w]of list){if((r-=w)<0)return v}return list[0][0]}
+
+/* ---------- datas e salvamento ---------- */
+const dkey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function dayNum(d=new Date()){return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,14))/864e5)+1}
+const store={get(){try{return JSON.parse(localStorage.getItem('auc.v1'))||{}}catch(e){return{}}},set(v){try{localStorage.setItem('auc.v1',JSON.stringify(v))}catch(e){}}};
+function streak(db){const dl=db.daily||{};let n=0;const d=new Date();if(!dl[dkey(d)])d.setDate(d.getDate()-1);while(dl[dkey(d)]){n++;d.setDate(d.getDate()-1)}return n}
+const dailySeed=()=>hash('coroa:'+dkey());
+const decreeFor=seed=>DECREES[Math.floor(mulberry(seed)()*DECREES.length)];
+
+/* ---------- som ---------- */
+let AC=null,muted=false;
+function tone(f,d=.12,type='triangle',v=.15,slide=0,delay=0){
+ if(muted)return;
+ try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+delay;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.03)}catch(e){}
+}
+const SFX={
+ move:()=>tone(560,.07,'sine',.07),
+ step:()=>tone(180,.06,'square',.03),
+ sel:()=>tone(900,.04,'sine',.04),
+ cap:c=>{const b=330*Math.pow(1.1225,Math.min(c-1,14));tone(b,.2,'triangle',.18);tone(b*1.5,.25,'sine',.09,0,.05);if(c>=3)tone(b*2,.3,'sine',.06,0,.1)},
+ hit:()=>{tone(120,.35,'sawtooth',.18,.4);tone(70,.4,'sine',.2)},
+ clang:()=>{tone(700,.15,'square',.06,.6);tone(240,.2,'triangle',.12)},
+ stun:()=>{tone(300,.3,'sine',.12,2.2)},
+ clear:()=>[0,4,7,12].forEach((s,i)=>tone(392*2**(s/12),.35,'triangle',.13,0,i*.09)),
+ lose:()=>[0,-3,-7,-12].forEach((s,i)=>tone(330*2**(s/12),.45,'sawtooth',.08,0,i*.16)),
+ win:()=>[0,4,7,12,16,19,24].forEach((s,i)=>tone(392*2**(s/12),.5,'triangle',.12,0,i*.1))
+};
+
+/* ---------- estado ---------- */
+let S=null;
+let showDanger=true;
+const FX={parts:[],floats:[],shake:0};
+const has=id=>S.relics.includes(id);
+const wall=(x,y)=>S.walls.has(x+','+y);
+const foeAt=(x,y)=>S.foes.find(f=>f.x===x&&f.y===y);
+const mult=()=>(S.decree.id==='marcha'?1.25:1)*(S.decree.id==='fragil'?1.5:1)*(has('tesouro')?1.5:1);
+
+function threatens(e,tx,ty,ex=e.x,ey=e.y,skip=null){
+ const a=FOES[e.t].atk;
+ if(a.k==='offs')return a.offs.some(([dx,dy])=>ex+dx===tx&&ey+dy===ty);
+ for(const[dx,dy]of a.dirs){for(let i=1;i<=a.range;i++){const x=ex+dx*i,y=ey+dy*i;if(!inB(x,y)||wall(x,y))break;if(x===tx&&y===ty)return true;const f=foeAt(x,y);if(f&&f!==e&&!(skip&&skip.has(f)))break}}
+ return false;
+}
+function danger(skip){
+ const s=new Set();
+ for(const e of S.foes){if(e.stun>0||(skip&&skip.has(e)))continue;for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!wall(x,y)&&threatens(e,x,y,e.x,e.y,skip))s.add(x+','+y)}
+ return s;
+}
+function cardOf(id){if(id==='rei'&&has('botas'))return{...CARDS.rei,k:'slide',range:2,d:'Sempre disponível. Até 2 casas em qualquer direção. Encerra o turno.'};return CARDS[id]}
+function targets(c){
+ const p=S.p,out=[];
+ const free=(x,y)=>inB(x,y)&&!wall(x,y);
+ if(c.k==='step'||c.k==='slide'){for(const[dx,dy]of c.dirs)for(let i=1;i<=c.range;i++){const x=p.x+dx*i,y=p.y+dy*i;if(!free(x,y))break;out.push({x,y});if(foeAt(x,y))break}}
+ else if(c.k==='jump'){for(const[dx,dy]of c.offs){const x=p.x+dx,y=p.y+dy;if(free(x,y))out.push({x,y})}}
+ else if(c.k==='charge'){for(const[dx,dy]of c.dirs)for(let i=1;i<=c.range;i++){const x=p.x+dx*i,y=p.y+dy*i;if(!free(x,y))break;out.push({x,y,dx,dy});const f=foeAt(x,y);if(f&&f.hp>1)break}}
+ else if(c.k==='self')out.push({x:p.x,y:p.y});
+ else if(c.k==='swap'){for(const f of S.foes)if(!FOES[f.t].boss&&cheb(f.x,f.y,p.x,p.y)<=3)out.push({x:f.x,y:f.y})}
+ return out;
+}
+function pathTo(t){const p=S.p;if(t.dx===undefined)return[t];const a=[];let x=p.x,y=p.y;do{x+=t.dx;y+=t.dy;a.push({x,y})}while(!(x===t.x&&y===t.y));return a}
+function annotate(c,ts){
+ return ts.map(t=>{
+  let caps=[],dang=false;
+  if(c.k==='swap')return{...t,swap:true,dang:false};
+  if(c.k==='self')return{...t,self:true,dang:false};
+  for(const q of pathTo(t)){const f=foeAt(q.x,q.y);if(f)caps.push(f)}
+  const big=caps.find(f=>f.hp>1);
+  let land=t;
+  if(big){const path=pathTo(t);const i=path.findIndex(q=>q.x===big.x&&q.y===big.y);land=i>0?path[i-1]:S.p}
+  const kills=new Set(caps.filter(f=>f.hp<=1));
+  dang=danger(kills).has(land.x+','+land.y);
+  return{...t,cap:caps.length>0,dang};
+ });
+}
+
+/* ---------- partida ---------- */
+function newRun(mode){
+ const seed=mode==='free'?(Math.random()*2**32)>>>0:dailySeed();
+ const decree=decreeFor(seed);
+ S={mode,seed,decree,floor:0,maxHp:decree.id==='fragil'?2:3,deck:['peao','peao','torre','bispo','cavalo'],relics:[],score:0,bestCombo:0,caps:0,grid:[],shuf:mulberry(seed^0x5bd1e995),foes:[],walls:new Set(),p:{x:3,y:7,rx:3,ry:7},hand:[],draw:[],discard:[],sel:null,ts:[],lock:true,over:false};
+ if(decree.id==='cavalaria')S.deck.push('cavalo','cavalo');
+ if(decree.id==='heranca'){const R=mulberry(seed+77);const r=pick(R,Object.keys(RELICS));gainRelic(r)}
+ S.hp=S.maxHp;
+ closeModal();
+ nextFloor();
+}
+function gainRelic(r){S.relics.push(r);if(r==='coracao'){S.maxHp++;S.hp=Math.min(S.maxHp,(S.hp||S.maxHp)+1)}}
+function spawnList(f,R){
+ if(f===5)return['carrasco','soldado','soldado','lanceiro'];
+ if(f===10)return['usurpador','cavaleiro','arqueiro','lanceiro','soldado'];
+ const n=Math.min(10,3+Math.ceil(f*.7))+(S.decree.id==='marcha'?1:0);
+ const pool=poolFor(f);
+ return Array.from({length:n},()=>wpick(R,pool));
+}
+function poolFor(f){
+ const cav=S.decree.id==='cavalaria';
+ const pool=[['soldado',4]];
+ if(f>=2||cav)pool.push(['cavaleiro',cav?6:2]);
+ if(f>=2)pool.push(['lanceiro',2]);
+ if(f>=3)pool.push(['arqueiro',2]);
+ if(f>=4)pool.push(['bruto',1.5]);
+ return pool;
+}
+function nextFloor(){
+ S.floor++;
+ const R=mulberry((S.seed+S.floor*7919)>>>0);
+ S.walls=new Set();S.foes=[];
+ const px=3+(R()<.5?0:1);S.p={x:px,y:7,rx:px,ry:7};
+ let nw=3+Math.floor(R()*4)+(S.decree.id==='fortaleza'?5:0);
+ for(let t=0;t<200&&nw>0;t++){const x=Math.floor(R()*N),y=Math.floor(R()*7);if(cheb(x,y,px,7)<=1||S.walls.has(x+','+y))continue;if(y<=1&&(x===3||x===4))continue;S.walls.add(x+','+y);nw--}
+ for(const t of spawnList(S.floor,R)){
+  const d=FOES[t];
+  for(let k=0;k<300;k++){
+   let x,y;
+   if(d.boss&&k<20){x=3+(k%2);y=k<10?0:1}else{x=Math.floor(R()*N);y=Math.floor(R()*(S.floor>6?6:5))}
+   if(wall(x,y)||foeAt(x,y)||cheb(x,y,px,7)<=2)continue;
+   const e={t,x,y,rx:x,ry:y,hp:d.hp,max:d.hp,stun:0,age:0,ox:0,oy:0};
+   if(threatens(e,px,7))continue;
+   S.foes.push(e);break;
+  }
+ }
+ S.draw=shuffle(S.shuf,[...S.deck]);S.discard=[];S.hand=[];
+ S.R=R;S.incoming=null;
+ S.tookDmg=false;S.elmoUsed=false;S.firstFree=has('estandarte');S.turn=0;
+ banner('Andar '+S.floor,S.floor===5?'O Carrasco espera':S.floor===10?'O trono está à vista':'');
+ startTurn();
+}
+function handSize(){return 3+(has('mao')?1:0)+(S.decree.id==='mao'?1:0)}
+function startTurn(){
+ S.turn++;S.actions=1;S.combo=0;S.caliceUsed=false;S.sel=null;S.ts=[];
+ while(S.hand.length<handSize()){
+  if(!S.draw.length){if(!S.discard.length)break;S.draw=shuffle(S.shuf,S.discard);S.discard=[]}
+  S.hand.push(S.draw.pop());
+ }
+ S.lock=false;
+ msg(S.turn===1&&S.floor===1?'Escolha uma carta e mova o rei. <b>Capturar dá direito a outra jogada.</b>':'Seu turno. Escolha uma carta.');
+ ui();
+}
+function select(i){
+ if(!S||S.lock||S.over)return;
+ const id=i<0?'rei':S.hand[i];if(!id)return;
+ if(S.sel===i){S.sel=null;S.ts=[];msg('Escolha uma carta.');ui();return}
+ const c=cardOf(id);
+ S.sel=i;S.ts=annotate(c,targets(c));S.focus=null;
+ SFX.sel();
+ msg(`<b>${c.n}</b>: ${c.d}`+(S.ts.length?'':' <b>Sem casas disponíveis.</b>'));
+ ui();
+}
+async function play(t){
+ const run=S,i=S.sel,id=i<0?'rei':S.hand[i],c=cardOf(id);
+ S.lock=true;S.sel=null;S.ts=[];
+ if(i>=0){S.hand.splice(i,1);S.discard.push(id)}
+ ui();
+ let hits=0;
+ if(c.k==='self'){
+  SFX.stun();burst(S.p.x,S.p.y,'#f2c14e',26,3);
+  for(const f of S.foes)if(cheb(f.x,f.y,S.p.x,S.p.y)<=2){f.stun=1;float(f.x,f.y,'Atordoado','#ffe9a8')}
+  await sleep(300);if(S!==run)return;
+ }else if(c.k==='swap'){
+  const f=foeAt(t.x,t.y);const px=S.p.x,py=S.p.y;S.p.x=f.x;S.p.y=f.y;f.x=px;f.y=py;f.stun=1;SFX.stun();
+  await sleep(250);if(S!==run)return;
+ }else{
+  for(const q of pathTo(t)){
+   const f=foeAt(q.x,q.y);
+   if(f){
+    hits++;S.combo++;
+    if(f.hp>1){f.hp--;S.p.ox=(q.x-S.p.x)*.45;S.p.oy=(q.y-S.p.y)*.45;SFX.clang();addScore(f);burst(f.x,f.y,'#ffd27a',12,2);FX.shake=6;await sleep(220);if(S!==run)return;break}
+    kill(f);
+   }
+   S.p.x=q.x;S.p.y=q.y;
+   if(t.dx!==undefined){await sleep(80);if(S!==run)return}
+  }
+  if(!hits)SFX.move();
+ }
+ let free=(hits>0&&id!=='rei')||c.k==='swap';
+ if(!free&&S.firstFree&&i>=0){free=true;S.firstFree=false;float(S.p.x,S.p.y,'Estandarte!','#ffe9a8')}
+ if(S.combo>=3&&has('calice')&&!S.caliceUsed&&S.hp<S.maxHp){S.caliceUsed=true;S.hp++;float(S.p.x,S.p.y,'+1 vida','#ff8a7a')}
+ if(S.combo>=2&&hits)banner('Combo ×'+S.combo,S.combo>=4?'Fúria do rei!':'');
+ ui();
+ if(!S.foes.length){await sleep(450);if(S!==run||S.over)return;return floorClear()}
+ if(!free){await sleep(160);if(S!==run||S.over)return;return endTurn()}
+ S.lock=false;
+ msg(hits?`<b>Captura!</b> Jogue outra carta para continuar o combo, ou encerre o turno.`:`Movimento livre. Jogue outra carta.`);
+ ui();
+}
+function addScore(f){
+ const pts=Math.round(10*S.combo*(S.decree.id==='sangue'&&S.combo>1?2:1)*mult());
+ S.score+=pts;float(f.x,f.y,'+'+pts+(S.combo>1?'  ×'+S.combo:''),'#f2c14e');
+ S.bestCombo=Math.max(S.bestCombo,S.combo);
+}
+function kill(f){
+ S.foes=S.foes.filter(e=>e!==f);S.caps++;
+ addScore(f);SFX.cap(S.combo);burst(f.x,f.y,'#2b2430',18,3);burst(f.x,f.y,'#f2c14e',10,2.5);FX.shake=Math.min(12,3+S.combo*2);
+}
+async function endTurn(){
+ if(S.over)return;
+ const run=S;
+ S.lock=true;S.sel=null;S.ts=[];
+ if(has('cetro')&&S.hand.length){const keep=S.hand.shift();S.discard.push(...S.hand);S.hand=[keep]}else{S.discard.push(...S.hand);S.hand=[]}
+ ui();
+ await enemyPhase();
+ if(S!==run||S.over)return;
+ if(S.hp<=0)return gameOver(false);
+ startTurn();
+}
+async function enemyPhase(){
+ const run=S;
+ if(S.turn===1&&has('ampulheta')){msg('A Ampulheta congela o tempo. Os inimigos esperam.');await sleep(500);return}
+ msg('Os usurpadores agem…');
+ await sleep(220);
+ for(const e of [...S.foes]){
+  if(S!==run||S.over)return;
+  if(!S.foes.includes(e))continue;
+  if(e.stun>0){e.stun--;continue}
+  if(threatens(e,S.p.x,S.p.y)){await attack(e);if(S.hp<=0)return;continue}
+  e.age++;
+  const d=FOES[e.t];
+  if(d.summon&&e.age%d.summon===0){
+   const spots=DIR8.map(([dx,dy])=>({x:e.x+dx,y:e.y+dy})).filter(q=>inB(q.x,q.y)&&!wall(q.x,q.y)&&!foeAt(q.x,q.y)&&!(q.x===S.p.x&&q.y===S.p.y));
+   if(spots.length){const q=spots[e.age%spots.length];S.foes.push({t:'soldado',x:q.x,y:q.y,rx:e.x,ry:e.y,hp:1,max:1,stun:0,age:0,ox:0,oy:0});float(e.x,e.y,'Reforços!','#ff8a7a');SFX.stun();await sleep(260);continue}
+  }
+  if(d.slow&&e.age%2===1)continue;
+  const m=bestMove(e);
+  if(m){e.x=m.x;e.y=m.y;SFX.step();await sleep(120)}
+ }
+ if(S!==run||S.over)return;
+ // reforços: avisados um turno antes, chegam pela borda de cima
+ if(S.floor!==5&&S.floor!==10){
+  if(S.incoming){
+   const q=S.incoming;S.incoming=null;
+   if(!(S.p.x===q.x&&S.p.y===q.y)&&!foeAt(q.x,q.y)){S.foes.push({t:q.t,x:q.x,y:q.y,rx:q.x,ry:q.y-1,hp:FOES[q.t].hp,max:FOES[q.t].hp,stun:0,age:0,ox:0,oy:0});float(q.x,q.y,'Reforço!','#ff8a7a');SFX.stun()}
+   else float(q.x,q.y,'Bloqueado!','#ffe9a8');
+  }else if(S.turn%4===3){
+   const spots=[];for(let y=0;y<2;y++)for(let x=0;x<N;x++)if(!wall(x,y)&&!foeAt(x,y)&&!(S.p.x===x&&S.p.y===y))spots.push({x,y});
+   if(spots.length){const q=spots[Math.floor(S.R()*spots.length)];S.incoming={...q,t:wpick(S.R,poolFor(S.floor))}}
+  }
+ }
+ await sleep(120);
+}
+function bestMove(e){
+ const d=FOES[e.t],p=S.p;
+ const score=(x,y)=>(threatens(e,p.x,p.y,x,y)?0:20)+cheb(x,y,p.x,p.y)*2+(Math.abs(x-p.x)+Math.abs(y-p.y))*.1;
+ let best=null,bs=score(e.x,e.y);
+ for(const[dx,dy]of d.mv){const x=e.x+dx,y=e.y+dy;if(!inB(x,y)||wall(x,y)||foeAt(x,y)||(x===p.x&&y===p.y))continue;const s=score(x,y);if(s<bs-1e-9){bs=s;best={x,y}}}
+ return best;
+}
+async function attack(e){
+ e.ox=(S.p.x-e.x)*.5;e.oy=(S.p.y-e.y)*.5;
+ await sleep(120);
+ if(has('elmo')&&!S.elmoUsed){S.elmoUsed=true;SFX.clang();float(S.p.x,S.p.y,'Bloqueado!','#ffe9a8');burst(S.p.x,S.p.y,'#cfd6e0',14,2.5)}
+ else{
+  S.hp--;S.tookDmg=true;SFX.hit();FX.shake=14;burst(S.p.x,S.p.y,'#e2453c',20,3);float(S.p.x,S.p.y,'−1','#ff6a5a');
+  const fl=$('#flash');fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');
+ }
+ if(has('espinhos')){e.hp--;float(e.x,e.y,'Espinhos','#ffb3a8');if(e.hp<=0){S.foes=S.foes.filter(x=>x!==e);burst(e.x,e.y,'#2b2430',16,3)}}
+ ui();
+ await sleep(380);
+}
+async function floorClear(){
+ const run=S;SFX.clear();
+ const fast=Math.max(0,8-S.turn)*15;
+ const bonus=Math.round((50+10*S.floor+(S.tookDmg?0:50)+fast)*mult());
+ S.score+=bonus;S.grid.push(S.tookDmg?'d':'p');
+ banner('Andar conquistado',`+${bonus} pontos`+(S.tookDmg?'':' · sem um arranhão')+(fast?' · rapidez':''));
+ ui();
+ await sleep(1300);
+ if(S!==run||S.over)return;
+ if(S.floor>=10)return gameOver(true);
+ rewards();
+}
+
+/* ---------- recompensas ---------- */
+function rewards(){
+ const R=mulberry((S.seed+S.floor*104729)>>>0);
+ const free=Object.keys(RELICS).filter(r=>!has(r));
+ const relicOffer=()=>{const r=free.splice(Math.floor(R()*free.length),1)[0];return r?{type:'relic',id:r}:null};
+ const cardOffer=()=>{const pool=[['torre',3],['bispo',3],['cavalo',3],['salto',2],['investida',2],['brado',1.5],['troca',1.5]];if(S.floor>=3)pool.push(['rainha',1]);return{type:'card',id:wpick(R,pool)}};
+ let offers=[];
+ if(S.floor===5){offers=[relicOffer(),relicOffer(),relicOffer()].filter(Boolean)}
+ else{
+  let a=cardOffer(),b=cardOffer();for(let k=0;k<5&&b.id===a.id;k++)b=cardOffer();
+  offers=[a,b];
+  const roll=R();
+  if(S.hp<S.maxHp&&roll<.5)offers.push({type:'heal'});
+  else if(roll<.8&&free.length)offers.push(relicOffer());
+  else if(S.deck.includes('peao'))offers.push({type:'purge'});
+  else offers.push({type:'heal'});
+ }
+ const html=offers.map((o,i)=>{
+  let g,n,d,e;
+  if(o.type==='card'){const c=CARDS[o.id];g=c.g;n=c.n;d=c.d;e='Nova carta'}
+  else if(o.type==='relic'){const r=RELICS[o.id];g=r.g;n=r.n;d=r.d;e='Relíquia'}
+  else if(o.type==='heal'){g='♥';n='Descanso';d='Recupera 2 de vida.';e='Cura'}
+  else{g='♟';n='Exílio';d='Remove um Peão do baralho: mais chance de tirar cartas fortes.';e='Purga'}
+  return`<button class="offer" data-o="${i}"><span class="g">${g}${VS}</span><b>${n}</b><small>${d}</small><em>${e}</em></button>`;
+ }).join('');
+ openModal(`<h3>Andar ${S.floor} conquistado</h3><p>Escolha uma recompensa antes de subir.</p><div class="offers">${html}</div><p class="small">Baralho: ${S.deck.map(id=>CARDS[id].n).join(', ')}</p><button class="link" data-o="-1">Seguir sem nada</button>`);
+ $('#mbox').onclick=ev=>{
+  const b=ev.target.closest('[data-o]');if(!b)return;
+  const o=offers[+b.dataset.o];
+  if(o){if(o.type==='card')S.deck.push(o.id);else if(o.type==='relic')gainRelic(o.id);else if(o.type==='heal')S.hp=Math.min(S.maxHp,S.hp+2);else S.deck.splice(S.deck.indexOf('peao'),1)}
+  SFX.sel();$('#mbox').onclick=null;closeModal();nextFloor();
+ };
+}
+
+/* ---------- fim de jogo ---------- */
+function gameOver(won){
+ S.over=true;S.lock=true;
+ if(won){S.score+=Math.round((500+100*S.hp)*mult());S.grid.push('w');SFX.win()}else{S.grid.push('x');SFX.lose()}
+ const db=store.get();
+ db.runs=(db.runs||0)+1;if(won)db.wins=(db.wins||0)+1;
+ db.caps=(db.caps||0)+S.caps;db.best=Math.max(db.best||0,S.score);db.combo=Math.max(db.combo||0,S.bestCombo);
+ db.daily=db.daily||{};
+ let counted=false;
+ if(S.mode==='daily'&&!db.daily[dkey()]){db.daily[dkey()]={score:S.score,floor:S.floor,won,combo:S.bestCombo,grid:S.grid,decree:S.decree.n};counted=true}
+ store.set(db);
+ ui();
+ setTimeout(()=>showResult({score:S.score,floor:S.floor,won,combo:S.bestCombo,grid:S.grid,decree:S.decree.n},S.mode,counted),won?1200:900);
+}
+function gridHTML(g){return Array.from({length:10},(_,i)=>`<span class="${g[i]||''}"></span>`).join('')}
+function shareText(r){
+ const em={p:'🟨',d:'🟧',x:'🟥',w:'👑'};
+ const g=Array.from({length:10},(_,i)=>em[r.grid[i]]||'⬛').join('');
+ return`A Última Coroa — Dia #${dayNum()}\nDecreto: ${r.decree}\n${g}\n${r.won?'Reconquistei o trono':'Caí no andar '+r.floor} · ${r.score} pts · combo ×${r.combo}`;
+}
+function showResult(r,mode,counted){
+ const db=store.get();
+ const title=r.won?'Longa vida ao rei':'A coroa caiu';
+ const sub=r.won?'Você subiu os dez andares e retomou o trono.':`Você caiu no andar ${r.floor} de 10.`;
+ const daily=mode==='daily';
+ openModal(`<h2>${title}</h2><p>${sub}</p>
+ <div class="kpis"><div><b>${r.score}</b><span>pontos</span></div><div><b>${r.floor}/10</b><span>andar</span></div><div><b>×${r.combo}</b><span>maior combo</span></div></div>
+ <div class="grid" aria-label="Andares">${gridHTML(r.grid)}</div>
+ ${daily?`<p class="small">${counted?'Resultado do Reino do Dia registrado.':'Este reino de hoje já tinha resultado registrado; esta foi uma partida de treino.'} Sequência: <b>${streak(db)} ${streak(db)===1?'dia':'dias'}</b>. Volte amanhã para um reino novo.</p>`:`<p class="small">Recorde: ${db.best||0} pontos.</p>`}
+ <div class="stack">
+  ${daily||mode==='practice'?'<button class="btn main big" id="copyB">Copiar resultado</button>':''}
+  <button class="btn ${daily?'':'main big'}" id="againB">Jogar Reino Livre</button>
+  <button class="btn" id="homeB">Menu</button>
+ </div>`);
+ const cb=$('#copyB');
+ if(cb)cb.onclick=async()=>{const t=shareText(r);try{await navigator.clipboard.writeText(t);cb.textContent='Copiado!'}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();cb.textContent=ok?'Copiado!':'Não deu para copiar'}};
+ $('#againB').onclick=()=>newRun('free');
+ $('#homeB').onclick=menu;
+}
+
+/* ---------- telas ---------- */
+const CROWN=`<svg class="crown" viewBox="0 0 200 140" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".5" stop-color="#f2c14e"/><stop offset="1" stop-color="#a86a12"/></linearGradient></defs><path d="M20 110 L10 30 L55 70 L100 10 L145 70 L190 30 L180 110 Z" fill="url(#cg)" stroke="#5a3006" stroke-width="4" stroke-linejoin="round"/><rect x="18" y="108" width="164" height="22" rx="5" fill="url(#cg)" stroke="#5a3006" stroke-width="4"/><circle cx="100" cy="119" r="7" fill="#c21f3a" stroke="#5a3006" stroke-width="3"/><circle cx="55" cy="119" r="5" fill="#2f6bd8" stroke="#5a3006" stroke-width="3"/><circle cx="145" cy="119" r="5" fill="#2f6bd8" stroke="#5a3006" stroke-width="3"/><circle cx="10" cy="30" r="8" fill="#ffe9a8" stroke="#5a3006" stroke-width="3"/><circle cx="100" cy="10" r="8" fill="#ffe9a8" stroke="#5a3006" stroke-width="3"/><circle cx="190" cy="30" r="8" fill="#ffe9a8" stroke="#5a3006" stroke-width="3"/><path d="M100 50 L110 75 L100 95 L90 75 Z" fill="#c21f3a" stroke="#5a3006" stroke-width="3"/></svg>`;
+function menu(){
+ const db=store.get();const today=(db.daily||{})[dkey()];const dec=decreeFor(dailySeed());const st=streak(db);
+ openModal(`${CROWN}<h2>A Última Coroa</h2>
+ <p class="lede">Você é o último rei. Mova-se como as peças das cartas que tirar, encadeie capturas e retome o trono, dez andares acima.</p>
+ <div class="dec">Decreto de hoje: <b>${dec.n}</b>. ${dec.d}</div>
+ <div class="stack">
+  ${today?`<button class="btn main big" id="dayRes">Reino do Dia #${dayNum()}: ${today.won?'trono reconquistado':'andar '+today.floor} · ${today.score} pts</button><button class="btn" id="practice">Treinar o reino de hoje</button>`:`<button class="btn main big" id="daily">Jogar o Reino do Dia #${dayNum()}</button>`}
+  <button class="btn" id="free">Reino Livre</button>
+  <button class="btn" id="help">Como jogar</button>
+ </div>
+ <div class="kpis"><div><b>${st}</b><span>${st===1?'dia seguido':'dias seguidos'}</span></div><div><b>${db.best||0}</b><span>recorde</span></div><div><b>${db.wins||0}</b><span>tronos</span></div></div>
+ <p class="small">O Reino do Dia é igual para todo mundo e vale uma vez por dia. Compare o resultado com os amigos.</p>`);
+ const on=(id,f)=>{const b=$('#'+id);if(b)b.onclick=f};
+ on('daily',()=>{if(!db.seenHelp)return help(()=>newRun('daily'));newRun('daily')});
+ on('practice',()=>newRun('practice'));
+ on('free',()=>{if(!db.seenHelp)return help(()=>newRun('free'));newRun('free')});
+ on('help',()=>help(menu));
+ on('dayRes',()=>showResult(today,'daily',false));
+}
+function help(next){
+ const db=store.get();db.seenHelp=true;store.set(db);
+ openModal(`<h3>Como jogar</h3><ul class="help">
+ <li>Você é o <b>rei dourado</b>. Elimine todos os usurpadores de cada andar. São <b>10 andares</b>, com chefes no 5º e no 10º.</li>
+ <li>A cada turno você tira <b>3 cartas</b>. Jogue uma e o rei se move como aquela peça. Parar na casa de um inimigo é uma <b>captura</b>.</li>
+ <li><b>Capturou? Jogue outra carta.</b> Encadeie capturas num combo: cada uma vale mais pontos que a anterior.</li>
+ <li>Se você se mover sem capturar, o turno acaba. Os inimigos que <b>ameaçam a sua casa atacam</b>; os outros avançam.</li>
+ <li>As <b>casas vermelhas</b> estão ameaçadas. Um alvo marcado com <b>!</b> é perigoso. Toque num inimigo para ver de onde ele ataca.</li>
+ <li>A cada 4 turnos chega um <b>reforço</b> pelo alto. O círculo tracejado mostra onde: fique em cima dele para bloquear. Limpar o andar rápido dá bônus.</li>
+ <li><b>Passo Real</b> está sempre na mão: 1 casa em qualquer direção, mas encerra o turno.</li>
+ <li>Entre andares, escolha novas cartas e relíquias. Atalhos: teclas 1 a 6, Q para o Passo Real, E para encerrar.</li>
+ </ul><button class="btn main big" id="hOk">Entendi</button>`);
+ $('#hOk').onclick=()=>next();
+}
+function openModal(h){$('#mbox').innerHTML=h;$('#modal').hidden=false;$('#mbox').scrollTop=0}
+function closeModal(){$('#modal').hidden=true}
+function banner(t,s=''){const b=$('#banner');b.innerHTML=`<b>${t}</b>${s?`<small>${s}</small>`:''}`;b.classList.remove('on');void b.offsetWidth;b.classList.add('on')}
+function msg(h){$('#msg').innerHTML=h}
+
+/* ---------- interface ---------- */
+function patSVG(c){
+ const cells=[];const m=(dx,dy,o)=>{if(Math.abs(dx)<=2&&Math.abs(dy)<=2)cells.push([dx,dy,o])};
+ if(c.k==='step'||c.k==='slide'||c.k==='charge')for(const[dx,dy]of c.dirs)for(let i=1;i<=Math.min(2,c.range);i++)m(dx*i,dy*i,i===1||c.range===2?1:.5);
+ else if(c.k==='jump')for(const[dx,dy]of c.offs)m(dx,dy,1);
+ else if(c.k==='self'){for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++)if(x||y)m(x,y,.45)}
+ else if(c.k==='swap'){for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++)if(x||y)m(x,y,.25)}
+ const s=8;let r='';
+ for(let y=0;y<5;y++)for(let x=0;x<5;x++)r+=`<rect x="${x*s}" y="${y*s}" width="${s-1}" height="${s-1}" fill="rgba(243,233,210,.08)"/>`;
+ for(const[dx,dy,o]of cells)r+=`<rect x="${(dx+2)*s}" y="${(dy+2)*s}" width="${s-1}" height="${s-1}" fill="#f2c14e" opacity="${o}"/>`;
+ r+=`<rect x="${2*s}" y="${2*s}" width="${s-1}" height="${s-1}" fill="#ffffff"/>`;
+ return`<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">${r}</svg>`;
+}
+function ui(){
+ if(!S)return;
+ $('#hp').innerHTML=Array.from({length:S.maxHp},(_,i)=>i<S.hp?'♥'+VS:'<i>♥'+VS+'</i>').join('');
+ $('#fl').textContent=`Andar ${S.floor}/10`;
+ $('#sc').textContent=`${S.score} pts`;
+ $('#decree').innerHTML=`${S.mode==='daily'?'Reino do Dia #'+dayNum():S.mode==='practice'?'Treino do Dia #'+dayNum():'Reino Livre'} · Decreto: <b>${S.decree.n}</b>. ${S.decree.d}`;
+ const ids=[...S.hand.map((id,i)=>[id,i]),['rei',-1]];
+ $('#hand').innerHTML=ids.map(([id,i])=>{const c=cardOf(id);return`<button class="card r${c.r}${c.king?' king':''}${S.sel===i?' on':''}" data-i="${i}" ${S.lock?'disabled':''} aria-label="${c.n}"><span class="k">${i>=0?i+1:'Q'}</span><span class="g">${c.g}${VS}</span><b>${c.n}</b>${patSVG(c)}<small>${c.d}</small></button>`}).join('');
+ $('#endB').disabled=S.lock;
+ $('#info').textContent=`Compra ${S.draw.length} · Descarte ${S.discard.length} · Inimigos ${S.foes.length}`;
+ $('#relics').innerHTML=S.relics.map(r=>`<button class="relic" data-r="${r}" title="${RELICS[r].d}"><i>${RELICS[r].g}${VS}</i>${RELICS[r].n}</button>`).join('');
+}
+
+/* ---------- desenho ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d');let W=0,CS=0,DPR=1;
+function resize(){W=cv.clientWidth;DPR=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(W*DPR);CS=W/N}
+const ro=new ResizeObserver(resize);ro.observe(cv);
+const GF='"Noto Sans Symbols 2","Segoe UI Symbol","DejaVu Sans",serif';
+function burst(x,y,col,n,sp){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=(.5+Math.random())*sp;FX.parts.push({x:x+.5,y:y+.5,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1,life:1,col,s:.05+Math.random()*.07})}}
+function float(x,y,text,col){FX.floats.push({x:x+.5,y:y+.3,text,col,life:1})}
+function token(cx,cy,r,top,bot,rim,glyph,gcol,alpha=1){
+ ctx.save();ctx.globalAlpha=alpha;
+ ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(cx,cy+r*.78,r*.95,r*.35,0,0,7);ctx.fill();
+ const g=ctx.createRadialGradient(cx-r*.35,cy-r*.45,r*.1,cx,cy,r);g.addColorStop(0,top);g.addColorStop(1,bot);
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();
+ ctx.lineWidth=Math.max(2,r*.12);ctx.strokeStyle=rim;ctx.stroke();
+ ctx.fillStyle=gcol;ctx.font=`${r*1.25}px ${GF}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(glyph+VS,cx,cy+r*.06);
+ ctx.restore();
+}
+let last=performance.now(),hover=null;
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(W)draw(dt,now);
+ requestAnimationFrame(frame);
+}
+function draw(dt,now){
+ ctx.setTransform(DPR,0,0,DPR,0,0);
+ ctx.clearRect(0,0,W,W);
+ ctx.save();
+ if(FX.shake>.2){ctx.translate((Math.random()-.5)*FX.shake,(Math.random()-.5)*FX.shake);FX.shake*=Math.pow(.02,dt)}else FX.shake=0;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){ctx.fillStyle=(x+y)%2?'#c2a679':'#ecdfc2';ctx.fillRect(x*CS,y*CS,CS+.5,CS+.5)}
+ if(!S){ctx.restore();return}
+ const k=1-Math.exp(-dt*16);
+ // ameaças
+ if(showDanger&&!S.over){
+  const dg=danger(null);
+  ctx.save();
+  for(const key of dg){const[x,y]=key.split(',').map(Number);ctx.fillStyle='rgba(206,40,40,.26)';ctx.fillRect(x*CS,y*CS,CS,CS);
+   ctx.beginPath();ctx.rect(x*CS,y*CS,CS,CS);ctx.clip();ctx.strokeStyle='rgba(150,20,30,.28)';ctx.lineWidth=2;for(let i=-1;i<4;i++){ctx.beginPath();ctx.moveTo(x*CS+i*CS/3,y*CS+CS);ctx.lineTo(x*CS+i*CS/3+CS,y*CS);ctx.stroke()}ctx.restore();ctx.save()}
+  ctx.restore();
+ }
+ // foco
+ const foc=S.focus&&S.foes.includes(S.focus)?S.focus:(hover&&S.sel===null?foeAt(hover.x,hover.y):null);
+ if(foc){ctx.strokeStyle='rgba(226,40,40,.95)';ctx.lineWidth=3;for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!wall(x,y)&&threatens(foc,x,y))ctx.strokeRect(x*CS+3,y*CS+3,CS-6,CS-6)}
+ // pilares
+ for(const key of S.walls){const[x,y]=key.split(',').map(Number);const px=x*CS,py=y*CS,m=CS*.1;
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(px+m+3,py+m+5,CS-2*m,CS-2*m);
+  const g=ctx.createLinearGradient(px,py,px+CS,py+CS);g.addColorStop(0,'#6a5560');g.addColorStop(1,'#2f2329');ctx.fillStyle=g;ctx.fillRect(px+m,py+m,CS-2*m,CS-2*m);
+  ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(px+m,py+m,CS-2*m,CS*.08);
+  ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.strokeRect(px+m+.5,py+m+.5,CS-2*m-1,CS-2*m-1);
+  ctx.beginPath();ctx.moveTo(px+m,py+CS*.5);ctx.lineTo(px+CS-m,py+CS*.5);ctx.moveTo(px+CS*.5,py+m);ctx.lineTo(px+CS*.5,py+CS*.5);ctx.moveTo(px+CS*.35,py+CS*.5);ctx.lineTo(px+CS*.35,py+CS-m);ctx.stroke()}
+ // alvos
+ if(S.sel!==null&&!S.lock){
+  for(const t of S.ts){
+   const cx=(t.x+.5)*CS,cy=(t.y+.5)*CS;
+   if(hover&&hover.x===t.x&&hover.y===t.y){ctx.fillStyle='rgba(242,193,78,.35)';ctx.fillRect(t.x*CS,t.y*CS,CS,CS)}
+   if(t.cap||t.swap){ctx.strokeStyle=t.swap?'#7fb7ff':'#f2c14e';ctx.lineWidth=CS*.08;ctx.beginPath();ctx.arc(cx,cy,CS*.46,0,7);ctx.stroke()}
+   else if(t.self){ctx.strokeStyle='#f2c14e';ctx.setLineDash([5,5]);ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,CS*2.3,0,7);ctx.stroke();ctx.setLineDash([])}
+   else{ctx.fillStyle=t.dang?'#b0182a':'#8a5a14';ctx.beginPath();ctx.arc(cx,cy,CS*.15,0,7);ctx.fill();ctx.strokeStyle='rgba(255,240,200,.8)';ctx.lineWidth=2;ctx.stroke()}
+   if(t.dang){ctx.fillStyle='#b0182a';ctx.beginPath();ctx.arc(t.x*CS+CS*.82,t.y*CS+CS*.18,CS*.13,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font=`800 ${CS*.2}px 'Alegreya Sans',sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',t.x*CS+CS*.82,t.y*CS+CS*.19)}
+  }
+ }
+ // reforço chegando
+ if(S.incoming){const q=S.incoming,cx=(q.x+.5)*CS,cy=(q.y+.5)*CS;ctx.save();ctx.globalAlpha=.55+.35*Math.sin(now/180);ctx.strokeStyle='#4a0f1c';ctx.lineWidth=3;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(cx,cy,CS*.36,0,7);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#4a0f1c';ctx.font=`${CS*.36}px ${GF}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(FOES[q.t].g+VS,cx,cy);ctx.restore()}
+ // inimigos
+ for(const e of S.foes){
+  e.rx+=(e.x-e.rx)*k;e.ry+=(e.y-e.ry)*k;e.ox*=Math.pow(.001,dt);e.oy*=Math.pow(.001,dt);
+  const d=FOES[e.t],cx=(e.rx+e.ox+.5)*CS,cy=(e.ry+e.oy+.5)*CS,r=CS*(d.boss?.44:.36);
+  token(cx,cy,r,d.boss?'#4a1a24':'#3b3340','#0e0b10',d.boss?'#f2c14e':'#9e1f30',d.g,d.boss?'#ffd27a':'#f3e9d2',e.stun>0?.55:1);
+  if(e.max>1){for(let i=0;i<e.max;i++){ctx.fillStyle=i<e.hp?'#e2453c':'rgba(0,0,0,.45)';ctx.beginPath();ctx.arc(cx+(i-(e.max-1)/2)*CS*.13,cy-r-CS*.06,CS*.05,0,7);ctx.fill()}}
+  if(e.stun>0){ctx.fillStyle='#ffe9a8';ctx.font=`${CS*.2}px ${GF}`;ctx.textAlign='center';for(let i=0;i<3;i++){const a=now/500+i*2.1;ctx.fillText('✦',cx+Math.cos(a)*r*.9,cy-r*.75+Math.sin(a)*r*.25)}}
+ }
+ // rei
+ const p=S.p;p.rx+=(p.x-p.rx)*k;p.ry+=(p.y-p.ry)*k;p.ox=(p.ox||0)*Math.pow(.001,dt);p.oy=(p.oy||0)*Math.pow(.001,dt);
+ const pcx=(p.rx+p.ox+.5)*CS,pcy=(p.ry+p.oy+.5)*CS;
+ const glow=ctx.createRadialGradient(pcx,pcy,0,pcx,pcy,CS*.8);glow.addColorStop(0,'rgba(255,220,120,.45)');glow.addColorStop(1,'rgba(255,220,120,0)');ctx.fillStyle=glow;ctx.fillRect(pcx-CS,pcy-CS,CS*2,CS*2);
+ token(pcx,pcy,CS*.4,'#fff1b8','#c8922a','#6e4410','♚','#4a0f1c',S.hp<=0?.4:1);
+ // partículas
+ for(const q of FX.parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=6*dt;q.life-=dt*1.6;ctx.globalAlpha=Math.max(0,q.life);ctx.fillStyle=q.col;ctx.fillRect(q.x*CS-q.s*CS/2,q.y*CS-q.s*CS/2,q.s*CS,q.s*CS)}
+ FX.parts=FX.parts.filter(q=>q.life>0);
+ for(const f of FX.floats){f.y-=dt*.8;f.life-=dt*.9;ctx.globalAlpha=Math.max(0,Math.min(1,f.life*2));ctx.font=`800 ${CS*.3}px 'Alegreya Sans',sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle='#2a0810';ctx.strokeText(f.text,f.x*CS,f.y*CS);ctx.fillStyle=f.col;ctx.fillText(f.text,f.x*CS,f.y*CS)}
+ FX.floats=FX.floats.filter(f=>f.life>0);
+ ctx.globalAlpha=1;
+ ctx.restore();
+}
+
+/* ---------- entrada ---------- */
+function cellAt(ev){const r=cv.getBoundingClientRect();const x=Math.floor((ev.clientX-r.left)/r.width*N),y=Math.floor((ev.clientY-r.top)/r.height*N);return inB(x,y)?{x,y}:null}
+cv.addEventListener('click',ev=>{
+ if(!S||S.over)return;const c=cellAt(ev);if(!c)return;
+ if(S.sel!==null&&!S.lock){const t=S.ts.find(t=>t.x===c.x&&t.y===c.y);if(t)return play(t)}
+ const f=foeAt(c.x,c.y);
+ if(f){const d=FOES[f.t];S.focus=f;msg(`<b>${d.n}</b>: ${d.d}${f.stun>0?' Atordoado neste turno.':''} As casas contornadas em vermelho são as que ele ataca.`);return}
+ if(c.x===S.p.x&&c.y===S.p.y&&!S.lock)return select(-1);
+ if(S.sel!==null){S.sel=null;S.ts=[];msg('Escolha uma carta.');ui()}
+ S.focus=null;
+});
+cv.addEventListener('mousemove',ev=>{hover=cellAt(ev)});
+cv.addEventListener('mouseleave',()=>{hover=null});
+$('#hand').addEventListener('click',ev=>{const b=ev.target.closest('.card');if(b)select(+b.dataset.i)});
+$('#relics').addEventListener('click',ev=>{const b=ev.target.closest('.relic');if(b){const r=RELICS[b.dataset.r];msg(`<b>${r.n}</b>: ${r.d}`)}});
+$('#endB').onclick=()=>{if(S&&!S.lock)endTurn()};
+$('#dangB').onclick=()=>{showDanger=!showDanger;$('#dangB').textContent='Ameaças: '+(showDanger?'ligadas':'desligadas')};
+$('#mute').onclick=()=>{muted=!muted;$('#mute').textContent=muted?'♪̸':'♪';$('#mute').style.opacity=muted?.5:1};
+$('#menuB').onclick=()=>{if(S&&!S.over&&S.mode==='daily'){openModal(`<h3>Sair do reino?</h3><p>Se você sair agora, a partida do Reino do Dia se perde e não fica registrada. Você pode recomeçar depois.</p><div class="stack"><button class="btn main" id="stay">Continuar jogando</button><button class="btn" id="leave">Ir para o menu</button></div>`);$('#stay').onclick=closeModal;$('#leave').onclick=()=>{S.over=true;menu()}}else{if(S&&!S.over)S.over=true;menu()}};
+document.addEventListener('keydown',ev=>{
+ if(!$('#modal').hidden||!S||S.lock)return;
+ const n=parseInt(ev.key,10);
+ if(n>=1&&n<=9&&n<=S.hand.length){select(n-1);ev.preventDefault()}
+ else if(ev.key==='q'||ev.key==='Q')select(-1);
+ else if(ev.key==='e'||ev.key==='E')endTurn();
+ else if(ev.key==='Escape'&&S.sel!==null){S.sel=null;S.ts=[];msg('Escolha uma carta.');ui()}
+});
+
+resize();
+requestAnimationFrame(frame);
+menu();
+}
+</script>
+</body>
+</html>
