@@ -10,7 +10,7 @@ Abra o `index.html` no navegador para jogar. É um arquivo só, sem instalação
 - **Capturou? Jogue outra carta.** Capturas em sequência formam um combo, e cada uma vale mais pontos.
 - Se mover sem capturar, o turno acaba e os inimigos agem: quem ameaça a sua casa ataca, os outros avançam.
 - As casas vermelhas estão ameaçadas. Toque num inimigo para ver de onde ele ataca.
-- A cada 4 turnos chega um reforço. O círculo tracejado mostra onde: fique em cima dele para bloquear.
+- Reforços chegam a cada 4 turnos (mais rápido nos andares altos). O círculo tracejado mostra onde: fique em cima dele para bloquear.
 - Chefes no andar 5 (O Carrasco) e no 10 (O Usurpador). Entre andares, escolha cartas e relíquias.
 
 ## Reino do Dia

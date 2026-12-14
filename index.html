@@ -278,7 +278,7 @@ function gainRelic(r){S.relics.push(r);if(r==='coracao'){S.maxHp++;S.hp=Math.min
 function spawnList(f,R){
  if(f===5)return['carrasco','soldado','soldado','lanceiro'];
  if(f===10)return['usurpador','cavaleiro','arqueiro','lanceiro','soldado'];
- const n=Math.min(10,3+Math.ceil(f*.7))+(S.decree.id==='marcha'?1:0);
+ const n=Math.min(10,3+Math.ceil(f*.85))+(S.decree.id==='marcha'?1:0);
  const pool=poolFor(f);
  return Array.from({length:n},()=>wpick(R,pool));
 }
@@ -315,6 +315,7 @@ function nextFloor(){
  banner('Andar '+S.floor,S.floor===5?'O Carrasco espera':S.floor===10?'O trono está à vista':'');
  startTurn();
 }
+function reinfEvery(){return S.floor>=8?2:S.floor>=4?3:4}
 function handSize(){return 3+(has('mao')?1:0)+(S.decree.id==='mao'?1:0)}
 function startTurn(){
  S.turn++;S.actions=1;S.combo=0;S.caliceUsed=false;S.sel=null;S.ts=[];
@@ -420,7 +421,7 @@ async function enemyPhase(){
    const q=S.incoming;S.incoming=null;
    if(!(S.p.x===q.x&&S.p.y===q.y)&&!foeAt(q.x,q.y)){S.foes.push({t:q.t,x:q.x,y:q.y,rx:q.x,ry:q.y-1,hp:FOES[q.t].hp,max:FOES[q.t].hp,stun:0,age:0,ox:0,oy:0});float(q.x,q.y,'Reforço!','#ff8a7a');SFX.stun()}
    else float(q.x,q.y,'Bloqueado!','#ffe9a8');
-  }else if(S.turn%4===3){
+  }else if(S.turn%reinfEvery()===reinfEvery()-1){
    const spots=[];for(let y=0;y<2;y++)for(let x=0;x<N;x++)if(!wall(x,y)&&!foeAt(x,y)&&!(S.p.x===x&&S.p.y===y))spots.push({x,y});
    if(spots.length){const q=spots[Math.floor(S.R()*spots.length)];S.incoming={...q,t:wpick(S.R,poolFor(S.floor))}}
   }
@@ -471,7 +472,7 @@ function rewards(){
   let a=cardOffer(),b=cardOffer();for(let k=0;k<5&&b.id===a.id;k++)b=cardOffer();
   offers=[a,b];
   const roll=R();
-  if(S.hp<S.maxHp&&roll<.5)offers.push({type:'heal'});
+  if(S.hp<S.maxHp&&roll<.35)offers.push({type:'heal'});
   else if(roll<.8&&free.length)offers.push(relicOffer());
   else if(S.deck.includes('peao'))offers.push({type:'purge'});
   else offers.push({type:'heal'});
@@ -562,7 +563,7 @@ function help(next){
  <li><b>Capturou? Jogue outra carta.</b> Encadeie capturas num combo: cada uma vale mais pontos que a anterior.</li>
  <li>Se você se mover sem capturar, o turno acaba. Os inimigos que <b>ameaçam a sua casa atacam</b>; os outros avançam.</li>
  <li>As <b>casas vermelhas</b> estão ameaçadas. Um alvo marcado com <b>!</b> é perigoso. Toque num inimigo para ver de onde ele ataca.</li>
- <li>A cada 4 turnos chega um <b>reforço</b> pelo alto. O círculo tracejado mostra onde: fique em cima dele para bloquear. Limpar o andar rápido dá bônus.</li>
+ <li>De tempos em tempos chega um <b>reforço</b> pelo alto (cada vez mais rápido nos andares altos). O círculo tracejado mostra onde: fique em cima dele para bloquear. Limpar o andar rápido dá bônus.</li>
  <li><b>Passo Real</b> está sempre na mão: 1 casa em qualquer direção, mas encerra o turno.</li>
  <li>Entre andares, escolha novas cartas e relíquias. Atalhos: teclas 1 a 6, Q para o Passo Real, E para encerrar.</li>
  </ul><button class="btn main big" id="hOk">Entendi</button>`);
