@@ -18,6 +18,8 @@ Jogo de corrida de Fórmula com visão de cima, feito em um único arquivo HTML.
 | ⏱️ Contra o Relógio | Volta livre, recorde por pista e **carro fantasma** da sua melhor volta |
 
 ## Recursos
+- **Controle simples (padrão):** o carro acelera sozinho e freia sozinho nas curvas fechadas; você só vira. No celular, segure a metade esquerda ou direita da tela.
+- **Itens na pista:** caixas brilhantes dão um poder na hora: ⚡ Turbo, 🛡️ Escudo, 🔥 Nitro cheio, 🛞 Pneus de ouro e 🛢️ Óleo (faz os rivais rodarem). Moedas na pista viram dinheiro para a garagem. Os rivais também pegam caixas.
 - 6 pistas com climas diferentes: praia, floresta, deserto, cidade à noite (neon), neve (pouca aderência) e chuva.
 - **Rádio da equipe:** mande seu parceiro *Atacar*, *Proteger* (segura os rivais atrás de você) ou *Rebocar* (vai na frente e te dá vácuo).
 - Nitro que recarrega com **drift** (frear + virar) e **vácuo**.
@@ -27,7 +29,8 @@ Jogo de corrida de Fórmula com visão de cima, feito em um único arquivo HTML.
 - Câmera atrás do carro ou fixa, som do motor sintetizado e progresso salvo no aparelho.
 
 ## Controles
-- **Toque:** ◀ ▶ virar · ▲ acelerar · ▼ frear · 🔥 nitro · 📻 rádio
+- **Toque (simples):** metade esquerda/direita da tela para virar · 🔥 nitro · 📻 rádio
+- **Toque (completo, em Opções):** ◀ ▶ virar · ▲ acelerar · ▼ frear
 - **Teclado (P1):** `W A S D` / setas · `Espaço` nitro · `Q` ou `1`-`3` rádio · `R` voltar à pista · `C` câmera · `Esc` pausa
 - **Teclado (P2):** setas · `Enter` nitro
 - **Gamepad:** analógico · RT/A acelera · LT/B freia · X/RB nitro · Y rádio · Start pausa
