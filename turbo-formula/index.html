@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Turbo Fórmula">
 <meta name="theme-color" content="#160f24">
 <title>Turbo Fórmula</title>
+<meta name="claude:search" content="Jogo de corrida de Fórmula com visão de cima que funciona offline. Corra contra a IA com um parceiro de equipe a quem você dá ordens pelo rádio, dispute um campeonato de 6 etapas, jogue a dois em tela dividida ou bata seu recorde contra um carro fantasma. Pistas coloridas com praia, deserto, neve, chuva e cidade neon, garagem com carros e melhorias, controles de toque, teclado e gamepad.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
@@ -961,12 +962,14 @@ menu.addEventListener('click',e=>{
   case 'restart':{const o=R.opts;hideMenu();startRace(o);break}
   case 'quit':stopEngines();R=null;$('#pauseBtn').style.display='none';$('#touch').innerHTML='';goMain();break;
   case 'order':setOrder(1,i);showPause();break;
-  case 'car':{const k=b.dataset.k;if(SAVE.owned.includes(k)){SAVE.car=k}else if(SAVE.coins>=MODELS[k].price){if(confirm('Comprar '+MODELS[k].n+' por '+MODELS[k].price+' moedas?')){SAVE.coins-=MODELS[k].price;SAVE.owned.push(k);SAVE.car=k;Snd.beep(1046,.2,'triangle',.2)}}else toast('Moedas insuficientes');persist();goGarage();break}
+  case 'car':{const k=b.dataset.k;if(SAVE.owned.includes(k)){SAVE.car=k}else if(SAVE.coins>=MODELS[k].price){ask('Comprar o '+MODELS[k].n+' por 🪙 '+MODELS[k].price.toLocaleString('pt-BR')+'?',()=>{SAVE.coins-=MODELS[k].price;SAVE.owned.push(k);SAVE.car=k;Snd.beep(1046,.2,'triangle',.2);persist();goGarage()});break}else toast('Moedas insuficientes');persist();goGarage();break}
   case 'color':SAVE.color=i;if(SAVE.p2color===i)SAVE.p2color=(i+3)%PAINTS.length;persist();goGarage();break;
   case 'upg':{const k=b.dataset.k,l=SAVE.upg[k];if(l<5&&SAVE.coins>=upgCost(l)){SAVE.coins-=upgCost(l);SAVE.upg[k]++;persist();Snd.beep(784,.1,'triangle',.2);setTimeout(()=>Snd.beep(1175,.15,'triangle',.2),90)}goGarage();break}
-  case 'reset':if(confirm('Apagar todo o progresso (moedas, carros, recordes)?')){SAVE=clone(DEFAULT_SAVE);persist();goOptions()}break;
+  case 'reset':ask('Apagar todo o progresso (moedas, carros, recordes e campeonato)?',()=>{SAVE=clone(DEFAULT_SAVE);persist();goOptions()});break;
  }});
-function showPauseIfNeeded(){}
+function ask(text,yes){const d=document.createElement('div');d.className='overlay';d.style.zIndex=30;d.style.alignItems='center';
+ d.innerHTML=`<div class="panel" style="max-width:420px;margin:auto"><p class="big" style="margin:0 0 14px">${text}</p><div class="row end"><button class="btn ghost" data-a="n">Cancelar</button><button class="btn" data-a="y">Confirmar</button></div></div>`;
+ d.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;click();d.remove();if(b.dataset.a==='y')yes()});document.body.appendChild(d)}
 
 /* ---------------------------- LOOP ---------------------------- */
 let last=performance.now();
